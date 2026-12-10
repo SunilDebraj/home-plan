@@ -377,10 +377,13 @@ const ASK=['What is the visit fee if I decide not to go ahead?','Is the part gen
 
 /* ---------- state ---------- */
 const KEY='homeplan.v1';
-const blank=()=>({v:1,ap:[],hj:[],rem:{before:7,time:'09:00'},seen:0,t:{checks:0,v:[],ro:0,rs:0}});
+const blank=()=>({v:1,ap:[],hj:[],rem:{before:7,time:'09:00'},seen:0,t:{checks:0,v:[],ro:0,rs:0},rc:{}});
 let S=blank();
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.v===1)S=Object.assign(blank(),o)}}catch(e){}
 if(!S.t)S.t={checks:0,v:[],ro:0,rs:0};
+if(!S.rc||typeof S.rc!=='object')S.rc={};
+const cleanP=v=>String(v||'').replace(/[^\d]/g,'').slice(0,7);
+const rcKey=(a,l)=>(a.type==='acw'?'ac':a.type)+'|'+l.n;
 let saveOK=true;
 const track=(k,v)=>{if(k==='v'){S.t.v.push(v);S.t.v=S.t.v.slice(-10)}else S.t[k]=(S.t[k]||0)+1;save();if(typeof fbAuto==='function')fbAuto()};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){saveOK=false}}
@@ -511,6 +514,7 @@ function vResult(a,res){
  <h3 class="h3">${v.call?'If you book anyway: likely cost':'Likely cost if you book'}</h3>
  <p class="sub">Open this service in the Urban Company app and copy the prices from its rate card into the boxes. Where we found a public typical range, it fills the gap until you do.</p>
  <div id="lines">${lines.map((l,i)=>`${i===main.length?`<h3 class="h3" style="margin-bottom:0">Only if the technician finds it</h3><p class="sub" style="margin:2px 0 0">${v.cls==='w'?'Likely covered by '+esc(B||'the brand')+' for you, so ask them first. ':''}Not counted in the likely total.</p>`:''}<div class="line"><div><b>${esc(l.n)}</b><span>${l.range?`Typical ${rs(l.range[0])}–${rs(l.range[1]).slice(1)} · ${sl(l.src)}`:l.always?'Charged even if you don\'t go ahead':'No public range found: use the rate card'}</span></div><input inputmode="numeric" aria-label="Price for ${esc(l.n)} from the rate card" placeholder="₹ price" data-price="${i}" value="${esc(UI.r.prices[i]||'')}"></div>`).join('')}</div>
+ <p class="note" id="priceNote">${lines.some((l,i)=>UI.r.prices[i])?'Prices you typed before are filled in. Change any box to update it.':'Prices you type are saved on this device and filled in next time.'}</p>
  <div class="tot"><b id="totV"></b><p id="totNote" class="sub"></p></div>
  ${past.length?`<p class="note">Your past bills for this ${esc(tN(a).toLowerCase())}: ${past.map(j=>`${esc(j.w)} ${rs(j.c)} (${esc(fM(dD(j.d)))})`).join('; ')}.</p>`:''}
  <h3 class="h3">Ask before work starts</h3><ul class="ul">${[...res.ask,...ASK].slice(0,4).map(d=>`<li>${esc(d)}</li>`).join('')}</ul>
@@ -520,6 +524,7 @@ function vResult(a,res){
 }
 const isMaybe=l=>['compressor','motor','tank'].includes(l.part)||/gas|membrane/i.test(l.n);
 function split(res){return {main:[VISIT,...res.lines.filter(l=>!isMaybe(l))],maybe:res.lines.filter(isMaybe)}}
+const linesOf=res=>{const {main,maybe}=split(res);return [...main,...maybe]};
 function total(){
  const res=UI.r.res;if(!res)return;const {main,maybe}=split(res);let lo=0,hi=0,miss=0,any=0;
  main.forEach((l,i)=>{const v=parseFloat(String(UI.r.prices[i]||'').replace(/[^\d.]/g,''));if(v>0){lo+=v;hi+=v;any++}else if(l.range){lo+=l.range[0];hi+=l.range[1];any++}else miss++});
@@ -696,9 +701,9 @@ document.addEventListener('click',async e=>{
   const a=A(UI.r.aid);if(!a)return;UI.r.text=$('#rtext').value.trim();
   if(!UI.r.sym&&!UI.r.text){toast('Pick what\'s wrong, or describe it.');return}
   UI.r.busy=true;UI.r.prices={};render();
-  const res=await triage(a,UI.r.sym,UI.r.text);UI.r.res=res;UI.r.busy=false;if(!UI.r.sym)UI.r.sym=res.k;track('checks');track('v',verdict(a,res).cls);render();
+  const res=await triage(a,UI.r.sym,UI.r.text);UI.r.res=res;UI.r.busy=false;UI.r.prices={};linesOf(res).forEach((l,i)=>{const v=S.rc[rcKey(a,l)];if(v)UI.r.prices[i]=v});if(!UI.r.sym)UI.r.sym=res.k;track('checks');track('v',verdict(a,res).cls);render();
   const r=$('#res');if(r)r.scrollIntoView({block:'start',behavior:'smooth'});return}
- if(act==='saveCheck'){const a=A(UI.r.aid);if(!a||!UI.r.res)return;(a.jobs=a.jobs||[]).push({d:isoL(TODAY),w:'Checked before booking: '+UI.r.res.sum.toLowerCase(),who:'',c:0});save();toast('Saved to its history.');return}
+ if(act==='saveCheck'){const a=A(UI.r.aid);if(!a||!UI.r.res)return;const est=$('#totV')?$('#totV').textContent.trim():'';const hasEst=est&&est!=='Add prices';(a.jobs=a.jobs||[]).push({d:isoL(TODAY),w:'Checked before booking: '+UI.r.res.sum.toLowerCase()+(hasEst?', likely '+est:''),who:'',c:0});save();toast(hasEst?'Saved to its history with the likely total.':'Saved to its history.');return}
  if(act==='remind'){const j=jobs().find(x=>x.id===b.dataset.j);if(j){remSheet(j);track('ro')}return}
  if(act==='toFeedback'){$('#feedback').scrollIntoView({behavior:'smooth',block:'start'});return}
  if(act==='gcal'){track('rs');setTimeout(()=>{const n=$('#remNote');if(n)n.textContent='Google Calendar opens in a new tab. Press Save there to keep the reminder.'},50);return}
@@ -719,7 +724,7 @@ document.addEventListener('click',async e=>{
   save();UI.parse='';toast(`Added ${items.length} appliance${items.length>1?'s':''}${ai?' (read by AI)':''}. Check the dates look right.`);go('ap');return}
 });
 document.addEventListener('input',e=>{
- const p=e.target.dataset&&e.target.dataset.price;if(p!=null){UI.r.prices[p]=e.target.value;total();return}
+ const p=e.target.dataset&&e.target.dataset.price;if(p!=null){const v=cleanP(e.target.value);if(e.target.value!==v)e.target.value=v;UI.r.prices[p]=v;const a=S.ap.find(x=>x.id===UI.r.aid),l=UI.r.res&&linesOf(UI.r.res)[+p];if(a&&l){const k=rcKey(a,l);if(v)S.rc[k]=v;else delete S.rc[k];save();const n=$('#priceNote');if(n)n.textContent=saveOK?(v?'Saved on this device. It fills in next time this item comes up.':'Price removed.'):'This browser won\'t keep data, so prices last until you close the page.'}total();return}
  if(e.target.id==='fT'){const f=e.target.form;const t=TYPES[e.target.value];f.unit.value=t.unit;f.part.value=t.part;f.py.value=t.py;f.every.value=t.every;$('#fHint').innerHTML=esc(t.hint)+' Sources: '+t.src.map(sl).join(', ')+'.';const pl=f.querySelector('label[for=fPY]');pl.innerHTML=esc(t.part||'Key part')+' <small>(years)</small>'}
 });
 document.addEventListener('submit',e=>{
