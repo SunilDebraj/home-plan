@@ -175,6 +175,7 @@ textarea.fi{min-height:64px;resize:vertical;margin-top:8px}
 .fbrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .fout{margin-top:12px;font-size:14px}
 .fout.ok{color:#07794C;font-weight:600}
+.fout.err{color:#B42318;font-weight:600}
 .rt{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
 .rt th,.rt td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 .rt td.n{text-align:right;white-space:nowrap}
@@ -259,10 +260,7 @@ textarea.fi{min-height:64px;resize:vertical;margin-top:8px}
       <p id="rsNote">Loading saved feedback…</p>
       <div id="rsSum"></div>
       <div id="rsList"></div>
-      <label class="fl" for="rsPaste">Add feedback a tester sent you</label>
-      <p class="fs" style="margin-top:0">Paste the whole WhatsApp message, including the line that starts with HP1.</p>
-      <textarea class="fi" id="rsPaste" rows="4"></textarea>
-      <div class="fbrow"><button class="fbtn" type="button" data-act="rsAdd">Add to results</button><button class="fbtn o" type="button" data-act="rsCsv">Download all as CSV</button></div>
+      <div class="fbrow"><button class="fbtn o" type="button" data-act="rsCsv">Download all as CSV</button></div>
       <div class="fout" id="rsOut" aria-live="polite"></div>
     </section>
     <h3>What each part answers</h3>
@@ -285,8 +283,7 @@ textarea.fi{min-height:64px;resize:vertical;margin-top:8px}
 </main>
 
 <script>
-/* Feedback sheet: paste the Google Apps Script web app link (ends in /exec) between the quotes.
-   Leave it empty and testers send their feedback on WhatsApp instead. */
+/* Feedback sheet: the Google Apps Script web app link (ends in /exec) that saves answers to the Google Sheet. */
 const FEEDBACK_URL = 'https://script.google.com/macros/s/AKfycbz_V-Lgs-PLIXB5i38ojDSuuH0BDsIhT1g5xStniGTi6dC3J4gWJKECPaeIq4LJp9R9/exec';
 (()=>{
 /* ---------- helpers ---------- */
@@ -763,34 +760,20 @@ function fbRow(r){const d=new Date(r.at),L=(m,k)=>(m&&m[k])||'';
 async function toSheet(r){
  const url=String(FEEDBACK_URL).trim(),body=JSON.stringify({v:1,row:fbRow(r)});
  const go=(o)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);return fetch(url,Object.assign({method:'POST',body,headers:{'Content-Type':'text/plain;charset=utf-8'},signal:c.signal},o)).finally(()=>clearTimeout(t))};
- try{const res=await go({});const j=await res.json();return j&&j.ok?'saved':'refused'}
- catch(e){try{await go({mode:'no-cors'});return 'sent'}catch(e2){return 'failed'}}
-}
-function fbText(r){
- const q=x=>x?` "${x}"`:'';
- return [`Home plan prototype feedback${r.name?' from '+r.name:''}`,
- `1 Add an appliance: ${T1[r.t1.r]||'-'} · ease ${r.t1.e||'-'}/7${q(r.t1.n)}`,
- `2 Repair check: ${T2[r.t2.r]||'-'} · next step: ${TA[r.t2.act]||'-'} · ease ${r.t2.e||'-'}/7${q(r.t2.n)}`,
- `3 Reminder: ${T3[r.t3.r]||'-'} · ease ${r.t3.e||'-'}/7${q(r.t3.n)}`,
- `Add all appliances: ${QA[r.q.all]||'-'}${q(r.q.allWhy)}`,`When a reminder goes off: ${QR[r.q.rem]||'-'}${q(r.q.remWhy)}`,
- `Next time something breaks: ${r.q.next||'-'}`,r.q.other?`Other: ${r.q.other}`:'',
- `Counts: ${r.auto.ap} appliances, ${r.auto.checks} checks, ${r.auto.ro} reminders opened, ${r.auto.rs} saved`,
- 'HP1:'+JSON.stringify(r)].filter(Boolean).join('\n');
+ for(let i=0;i<2;i++){try{const res=await go({});const j=await res.json();return j&&j.ok?'saved':'refused'}catch(e){if(i===0)await new Promise(r=>setTimeout(r,1500))}}
+ return 'failed';
 }
 $('#fbForm').addEventListener('submit',async e=>{
  e.preventDefault();const out=$('#fbOut');const r=fbRecord();
  if(!r.t1.r||!r.t2.r||!r.t3.r){out.className='fout';out.textContent='Please answer the first question in parts 1, 2 and 3.';return}
  const btn=e.target.querySelector('[type=submit]');btn.disabled=true;out.className='fout';out.textContent='Sending…';
  if(DB&&UID&&CANW!==false){try{await DB.collection('feedback').doc(OWNER?'own-'+uid():UID).set(r);out.className='fout ok';out.textContent='Thank you. Your feedback is saved.';btn.disabled=false;return}catch(err){}}
- let lead='Thank you. This link can\'t save feedback by itself, so please send it to the person who shared the prototype with you:';
+ btn.disabled=false;
  if(TO_SHEET){const st=await toSheet(r);
-  if(st==='saved'){out.className='fout ok';out.textContent='Thank you. Your feedback is saved. If you change an answer, press Update my feedback.';btn.textContent='Update my feedback';btn.disabled=false;return}
-  if(st==='sent'){out.className='fout ok';out.textContent='Thank you. Your feedback was sent. If you change an answer, press Update my feedback.';btn.textContent='Update my feedback';btn.disabled=false;return}
-  lead='Your feedback couldn\'t be saved just now. Please send it to the person who shared the prototype with you instead:'}
- const txt=fbText(r);UI.fbText=txt;btn.disabled=false;
- out.innerHTML=`<p>${esc(lead)}</p><div class="fbrow"><a class="fbtn" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Send on WhatsApp</a><button class="fbtn o" type="button" data-act="fbCopy">Copy my feedback</button></div><p class="fs" id="fbCopied"></p>`;
+  if(st==='saved'){out.className='fout ok';out.textContent='Thank you. Your feedback is saved. If you change an answer, press Update my feedback.';btn.textContent='Update my feedback';return}
+  out.className='fout err';out.textContent=st==='refused'?'Your feedback didn\'t save. Please press Send feedback again.':'Your feedback didn\'t save because the connection dropped. Check your internet and press Send feedback again. Your answers are still here.';return}
+ out.className='fout err';out.textContent=IN_CLAUDE?'Feedback can\'t be saved from this view. Please open the prototype from the link you were sent: https://sunildebraj.github.io/home-plan/':'Feedback saving isn\'t set up on this copy yet.';
 });
-async function fbCopy(){try{await navigator.clipboard.writeText(UI.fbText||'');$('#fbCopied').textContent='Copied. Paste it into a message to the person who shared this.'}catch(e){$('#fbCopied').textContent=UI.fbText||''}}
 
 /* ---------- owner-only results ---------- */
 function startResults(){
@@ -800,7 +783,7 @@ function startResults(){
 const ok=r=>r&&typeof r==='object'&&r.t1&&r.t2&&r.t3&&r.q;
 function rsRender(){
  const R=RS.filter(ok).sort((a,b)=>String(b.at).localeCompare(String(a.at)));const n=R.length;
- $('#rsNote').textContent=n?`${n} tester${n>1?'s':''} so far. Each target is a share of testers, set before the test.`:'No feedback yet. It appears here as testers send it, or when you paste one in below.';
+ $('#rsNote').textContent=n?`${n} tester${n>1?'s':''} so far. Each target is a share of testers, set before the test.`:'No feedback yet. It appears here as testers send it.';
  if(!n){$('#rsSum').innerHTML='';$('#rsList').innerHTML='';return}
  const c=f=>R.filter(f).length;const med=k=>{const v=R.map(r=>+r[k].e).filter(x=>x>0).sort((a,b)=>a-b);return v.length?v[Math.floor((v.length-1)/2)]:'-'};
  const rows=[['Added an appliance easily',c(r=>r.t1.r==='yes'),Math.ceil(n*.8),'Median ease '+med('t1')],['Got a clear repair answer',c(r=>r.t2.r==='yes'),Math.ceil(n*.8),'Median ease '+med('t2')],['Saved a reminder to a calendar',c(r=>r.t3.r==='yes'),Math.ceil(n*.6),'Median ease '+med('t3')],['Would add all their appliances',c(r=>r.q.all==='yes'),Math.ceil(n*.6),c(r=>r.q.all==='some')+' said some'],['Would call the brand or book UC after the check',c(r=>r.t2.act==='brand'||r.t2.act==='uc'),Math.ceil(n*.4),c(r=>r.t2.act==='usual')+' would call their usual technician'],['Would book UC when a reminder goes off',c(r=>r.q.rem==='uc'),Math.ceil(n*.4),c(r=>r.q.rem==='usual')+' would call their usual person']];
@@ -810,13 +793,6 @@ function rsRender(){
   <p>1 Add: ${esc(L(T1,r.t1.r))}, ease ${esc(r.t1.e||'-')}${q(r.t1.n)}</p><p>2 Repair: ${esc(L(T2,r.t2.r))}, next step: ${esc(L(TA,r.t2.act))}, ease ${esc(r.t2.e||'-')}${q(r.t2.n)}</p><p>3 Reminder: ${esc(L(T3,r.t3.r))}, ease ${esc(r.t3.e||'-')}${q(r.t3.n)}</p>
   <p>Add all: ${esc(L(QA,r.q.all))}${q(r.q.allWhy)} · Reminder goes off: ${esc(L(QR,r.q.rem))}${q(r.q.remWhy)}</p>${r.q.next?`<p>Next time it breaks: "${esc(r.q.next)}"</p>`:''}${r.q.other?`<p>Other: "${esc(r.q.other)}"</p>`:''}
   ${r.auto?`<p>Counts: ${esc(r.auto.ap)} appliances, ${esc(r.auto.checks)} checks, ${esc(r.auto.ro)} reminders opened, ${esc(r.auto.rs)} saved</p>`:''}</div>`).join('');
-}
-async function rsAdd(){
- const out=$('#rsOut');const m=/HP1:(\{[\s\S]*\})\s*$/m.exec($('#rsPaste').value.trim());
- if(!m){out.className='fout';out.textContent='No HP1 line found. Paste the whole message as the tester sent it.';return}
- let r;try{r=JSON.parse(m[1])}catch(e){out.className='fout';out.textContent='That HP1 line looks cut off. Ask the tester to send it again.';return}
- if(!ok(r)){out.className='fout';out.textContent='That message isn\'t from this feedback form.';return}
- r.src='message';try{await DB.collection('feedback').doc('msg-'+uid()).set(r);out.className='fout ok';out.textContent='Added.';$('#rsPaste').value=''}catch(e){out.className='fout';out.textContent='Couldn\'t save it just now. Try again in a minute.'}
 }
 let delArm='';
 async function rsDel(id,b){if(delArm!==id){delArm=id;b.textContent='Confirm delete';return}delArm='';try{await DB.collection('feedback').doc(id).delete()}catch(e){b.textContent='Couldn\'t delete'}}
@@ -828,7 +804,7 @@ async function rsCsv(){
  const rows=R.map(r=>[r.name,r.at,r.dev,r.src||'app',T1[r.t1.r]||'',r.t1.e,r.t1.n,T2[r.t2.r]||'',TA[r.t2.act]||'',r.t2.e,r.t2.n,T3[r.t3.r]||'',r.t3.e,r.t3.n,QA[r.q.all]||'',r.q.allWhy,QR[r.q.rem]||'',r.q.remWhy,r.q.next,r.q.other,r.auto&&r.auto.ap,r.auto&&r.auto.checks,r.auto&&r.auto.ro,r.auto&&r.auto.rs].map(c).join(','));
  try{await DL.save({filename:'home-plan-feedback.csv',data:[H.join(','),...rows].join('\r\n')});out.className='fout ok';out.textContent='Downloaded.'}catch(e){out.className='fout';out.textContent=e&&e.code==='declined'?'Not saved.':'Couldn\'t save the file here.'}
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(a==='fbCopy')fbCopy();else if(a==='rsAdd')rsAdd();else if(a==='rsCsv')rsCsv();else if(a==='rsDel')rsDel(b.dataset.id,b)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(a==='rsCsv')rsCsv();else if(a==='rsDel')rsDel(b.dataset.id,b)});
 $('#srcs').innerHTML=Object.values(SRC).map(s=>`<li><a href="${s.u}" target="_blank" rel="noopener">${esc(s.t)}</a></li>`).join('');
 render();
 })();
