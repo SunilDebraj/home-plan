@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home plan prototype</title>
+<meta name="claude:search" content="A working mobile prototype of a home-services app feature that keeps a household's appliances, warranties and service dates in one place. People add the appliances they own, get reminders for upcoming services that they can save to their own calendar, and check warranty and likely cost before booking a repair. It looks like a phone app beside short notes on how to test it.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: a shipped consumer app, calm and exact; the margin reads like a tester's brief.
+   IDEA: the phone is the product; the margin tells a tester what to try and why it exists.
+   PICTURE: a live phone running the feature, first thing on the page.
+   COLOUR and TYPE: white app, black buttons, one purple (#6E42E5) for actions, green for covered, amber for check first; Inter.
+   LAYOUT: phone left, notes right; stacked under 900px, phone first. */
+:root{color-scheme:light dark;--bg:light-dark(#F2F2F4,#0F0F11);--card:light-dark(#fff,#18181B);--ink:light-dark(#111,#F1F1F3);--mut:light-dark(#5C5C66,#A6A6B0);--line:light-dark(#E4E4E8,#2C2C31);--acc:#6E42E5}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{max-width:1240px;margin:0 auto;padding:28px max(4vw,16px) 8px}
+.top h1{font-size:clamp(26px,3.2vw,38px);line-height:1.08;margin:0 0 8px;letter-spacing:-.01em;text-wrap:balance;max-width:26ch}
+.top p{margin:0;color:var(--mut);max-width:66ch}
+.tag{display:inline-block;font-size:13px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:3px 10px;margin-top:12px;background:var(--card)}
+</style>
+<header class="top">
+  <h1>Your home plan: what's due, what's covered, and what a repair will cost</h1>
+  <p>A working prototype of a feature inside the Urban Company app. It keeps your appliances, warranties and service dates in one place, reminds you when something is due, and checks the warranty and likely cost before you book a repair.</p>
+  <span class="tag">Concept prototype · not an Urban Company product · never books, messages anyone or reads your account</span>
+</header>
+
+<style>
+.stage{max-width:1240px;margin:0 auto;padding:16px max(4vw,16px) 56px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:40px;align-items:start}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+.phone{position:sticky;top:16px;background:#0c0c0e;border-radius:46px;padding:11px;box-shadow:0 0 0 1px var(--line),0 30px 60px -30px rgba(0,0,0,.5);width:100%;max-width:420px;margin:0 auto}
+@media(max-width:900px){.phone{position:relative;top:0}}
+@media(max-width:460px){.phone{padding:0;border-radius:18px;background:none;box-shadow:0 0 0 1px var(--line)}.screen{border-radius:18px!important;height:min(780px,88vh)!important}}
+.screen{--i:#0F0F0F;--m:#55555B;--l:#EBEBEE;--t:#F5F5F7;--a:#6E42E5;--at:#F3EEFF;--g:#07794C;--gt:#E7F6EF;--w:#9A5B00;--wt:#FFF4E0;--r:#B42318;--rt:#FDECEA;position:relative;height:800px;border-radius:36px;overflow:hidden;background:#fff;color:var(--i);display:flex;flex-direction:column;color-scheme:light}
+.sbar{height:40px;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-weight:600;font-size:14px;flex:none}
+.abar{display:flex;align-items:center;gap:10px;padding:2px 18px 12px;flex:none;border-bottom:1px solid var(--l)}
+.abar b{display:block;font-size:16px;line-height:1.2}.abar span{font-size:12.5px;color:var(--m)}
+.ibtn{margin-left:auto;width:40px;height:40px;border-radius:50%;border:1px solid var(--l);background:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+.ibtn svg{width:20px;height:20px}
+.view{flex:1;overflow-y:auto;padding:16px 18px 28px}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--l);padding:4px 6px 12px;background:#fff}
+.tabs button{border:0;background:none;display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--m);padding:6px 0;cursor:pointer;min-height:50px}
+.tabs svg{width:22px;height:22px}
+.tabs button[aria-current=page]{color:var(--i);font-weight:600}
+.h2{font-size:19px;font-weight:700;margin:22px 0 2px;line-height:1.3}
+.h2:first-child{margin-top:0}
+.h3{font-size:15px;font-weight:700;margin:20px 0 6px}
+.sub{font-size:13px;color:var(--m);margin:0 0 12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:8px;background:var(--i);color:#fff;font-weight:600;padding:12px 16px;min-height:46px;cursor:pointer;width:100%;text-decoration:none;font-size:15px}
+.btn.o{background:#fff;color:var(--a);border:1px solid #DADAE0}
+.btn.s{width:auto;min-height:40px;padding:8px 14px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>.btn{flex:1 1 0;width:auto}
+.lnk{border:0;background:none;color:var(--a);font-weight:600;padding:0;cursor:pointer;font-size:13.5px;text-decoration:none}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;border-radius:999px;padding:3px 9px;background:var(--t);color:var(--m);white-space:nowrap}
+.chip.g{background:var(--gt);color:var(--g)}.chip.w{background:var(--wt);color:var(--w)}.chip.r{background:var(--rt);color:var(--r)}.chip.a{background:var(--at);color:var(--a)}
+.card{border:1px solid var(--l);border-radius:12px;padding:14px;margin:0 0 12px;background:#fff}
+.note{font-size:12.5px;color:var(--m);margin:8px 0 0}
+.toast{position:absolute;left:16px;right:16px;bottom:84px;background:var(--i);color:#fff;border-radius:10px;padding:12px 14px;font-size:14px;z-index:30;box-shadow:0 10px 30px -10px rgba(0,0,0,.4)}
+.toast[hidden]{display:none}
+</style>
+
+<style>
+.ico{width:40px;height:40px;border-radius:10px;background:var(--t);display:grid;place-items:center;flex:none}
+.ico svg{width:22px;height:22px}
+.jhead{display:flex;gap:12px;align-items:flex-start}
+.jhead b{display:block;font-size:15px;line-height:1.3}.jhead span{font-size:13px;color:var(--m)}
+.jwhy{font-size:13px;color:var(--m);margin:8px 0 10px}
+.short{display:flex;gap:12px;align-items:center;border:1px solid var(--l);border-radius:12px;padding:12px 14px;background:var(--at);cursor:pointer;width:100%;text-align:left;margin:0 0 16px}
+.short b{display:block;font-size:14.5px}.short span{font-size:13px;color:var(--m)}
+.short svg{width:18px;height:18px;margin-left:auto;flex:none}
+.rset{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--m);margin:0 0 12px;flex-wrap:wrap}
+.wrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;font-size:13px;margin:10px 0 0}
+.wrow .lab{font-weight:600}
+.bar{grid-column:1/-1;height:6px;border-radius:3px;background:var(--t);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px}
+.hist{margin:10px 0 0;padding:10px 0 0;border-top:1px dashed var(--l);font-size:13px}
+.hist div{display:flex;justify-content:space-between;gap:8px;padding:3px 0}
+.hist span{color:var(--m)}
+.empty{text-align:center;color:var(--m);font-size:14px;padding:26px 10px}
+</style>
+
+<style>
+.lbl{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+.lbl small{font-weight:400;color:var(--m)}
+.inp,select.inp,textarea.inp{width:100%;border:1px solid #D7D7DD;border-radius:8px;padding:10px 12px;min-height:46px;background:#fff;font-size:16px}
+textarea.inp{min-height:88px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{border:1px solid #D7D7DD;background:#fff;border-radius:999px;padding:8px 13px;font-size:14px;cursor:pointer;min-height:40px}
+.chips button[aria-pressed=true]{border-color:var(--i);background:var(--i);color:#fff}
+.pick{display:flex;flex-direction:column;gap:8px}
+.pick button{display:flex;gap:10px;align-items:center;border:1px solid #D7D7DD;background:#fff;border-radius:10px;padding:10px 12px;text-align:left;cursor:pointer;min-height:52px}
+.pick button[aria-pressed=true]{border-color:var(--a);box-shadow:0 0 0 1px var(--a);background:var(--at)}
+.pick b{font-size:14px;display:block}.pick span{font-size:12.5px;color:var(--m)}
+.verd{border-radius:12px;padding:14px;margin:16px 0 12px}
+.verd b{display:block;font-size:16px;line-height:1.3;margin-bottom:4px}
+.verd p{margin:0;font-size:13.5px}
+.verd.g{background:var(--gt);color:#064E33}.verd.w{background:var(--wt);color:#6B3F00}.verd.n{background:var(--t)}.verd.r{background:var(--rt);color:#7A1A12}
+.ul{margin:6px 0 0;padding-left:18px;font-size:13.5px}.ul li{margin:4px 0}
+.line{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:6px 10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--l)}
+.line b{font-size:14px;font-weight:600;display:block}
+.line span{font-size:12px;color:var(--m)}
+.line input{width:100%;border:1px solid #D7D7DD;border-radius:8px;padding:8px 10px;min-height:42px;font-size:16px;text-align:right}
+.tot{padding:12px 0 2px}
+.tot b{display:block;font-size:22px;white-space:nowrap;margin-bottom:2px}
+.tot .sub{margin:0}
+.src{font-size:12px;color:var(--m)}.src a{color:var(--m)}
+.screen a:not(.btn){color:var(--a)}
+.ai{font-size:11.5px;font-weight:600;color:var(--a);background:var(--at);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:middle}
+</style>
+
+<style>
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:20;display:flex;align-items:flex-end}
+.scrim[hidden]{display:none}
+.sheet{background:#fff;border-radius:18px 18px 0 0;width:100%;max-height:88%;overflow-y:auto;padding:8px 18px 22px}
+.grab{width:40px;height:4px;border-radius:2px;background:#D7D7DD;margin:4px auto 10px}
+.shead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.shead h3{margin:0;font-size:18px}
+.x{border:0;background:var(--t);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:18px;line-height:1}
+.when{background:var(--t);border-radius:10px;padding:12px;margin:12px 0;font-size:14px}
+.when b{display:block;font-size:16px}
+</style>
+
+<style>
+.notes h2{font-size:22px;margin:0 0 6px;line-height:1.25}
+.notes h3{font-size:16px;margin:26px 0 8px}
+.notes p,.notes li{color:var(--mut);max-width:66ch}
+.notes ol,.notes ul{padding-left:20px;margin:0}
+.notes li{margin:6px 0}
+.notes li b{color:var(--ink)}
+.ev{display:grid;gap:10px;margin:0}
+.ev div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.ev b{display:block;color:var(--ink)}
+.ev span{font-size:14px;color:var(--mut)}
+.srcs{font-size:13px}.srcs a{color:var(--mut)}
+.aist{font-size:13px;color:var(--mut);margin:14px 0 0}
+</style>
+
+
+<style>
+.fbk{margin-left:auto;border:1px solid var(--l);background:var(--at);color:var(--a);font-weight:600;font-size:13px;border-radius:999px;padding:0 12px;height:36px;cursor:pointer;flex:none}
+.fbk+.ibtn{margin-left:6px}
+.fb{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;margin:22px 0 0}
+.fb h2{font-size:20px;margin:0 0 4px}
+.fb h2 span{font-size:13px;font-weight:500;color:var(--mut);margin-left:6px}
+.fq{border:0;border-top:1px solid var(--line);margin:16px 0 0;padding:14px 0 0}
+.fq legend{font-weight:600;padding:0;margin:0 0 8px;color:var(--ink)}
+.fs{font-size:13.5px;margin:10px 0 6px}
+.fc{display:flex;flex-wrap:wrap;gap:8px}
+.fc label{position:relative}
+.fc input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.fc span{display:inline-flex;align-items:center;min-height:40px;padding:0 13px;border:1px solid var(--line);border-radius:999px;font-size:14px;background:var(--card);color:var(--ink)}
+.fc.n span{min-width:40px;justify-content:center;padding:0}
+.fc input:checked+span{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.fc input:focus-visible+span{outline:2px solid var(--acc);outline-offset:2px}
+.fl{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}
+.fl small{font-weight:400;color:var(--mut)}
+.fi{width:100%;border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-height:44px;font-size:16px;background:var(--card);color:var(--ink)}
+textarea.fi{min-height:64px;resize:vertical;margin-top:8px}
+.fbtn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:8px;border:0;background:var(--ink);color:var(--card);font-weight:600;cursor:pointer;text-decoration:none;font-size:15px}
+.fbtn.o{background:transparent;color:var(--acc);border:1px solid var(--line)}
+.fbrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.fout{margin-top:12px;font-size:14px}
+.fout.ok{color:#07794C;font-weight:600}
+.rt{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+.rt th,.rt td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.rt td.n{text-align:right;white-space:nowrap}
+.met{font-weight:600}.met.y{color:#07794C}.met.no{color:#B42318}
+.resp{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;font-size:14px}
+.resp b{color:var(--ink)}.resp p{margin:4px 0;color:var(--mut)}
+.resp .del{float:right}
+</style>
+<main class="stage">
+  <div class="phone">
+    <div class="screen" id="scr">
+      <div class="sbar"><span>9:41</span><span aria-hidden="true">●●● ▮</span></div>
+      <div class="abar">
+        <div><b id="ttl">Home plan</b><span>Urban Company app · concept</span></div>
+        <button class="fbk" type="button" data-act="toFeedback">Feedback</button><button class="ibtn" type="button" data-act="settings" aria-label="Reminder settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      </div>
+      <div class="view" id="view"><p class="empty">Loading your home…</p></div>
+      <nav class="tabs" id="tabs" aria-label="Home plan sections">
+        <button type="button" data-tab="jobs" aria-current="page"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Next jobs</button>
+        <button type="button" data-tab="ap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>Appliances</button>
+        <button type="button" data-tab="rep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>Before a repair</button>
+      </nav>
+      <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+      <div class="scrim" id="scrim" hidden><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT"></div></div>
+    </div>
+  </div>
+
+  <section class="notes" aria-label="Notes for testers">
+    <h2>Try it with your own home</h2>
+    <p>Use real appliances you own. Rough dates are fine, and everything stays in this browser.</p>
+    <h3>Three tasks to try</h3>
+    <ol>
+      <li><b>Add one appliance you own</b>, with roughly when you bought it. You can type it in your own words, for example "LG washing machine bought in 2023".</li>
+      <li><b>Pretend it has a fault.</b> Open Before a repair and see whether you should call the brand or book a repair, and what it's likely to cost.</li>
+      <li><b>Set a reminder for its next service</b> and save it to your own calendar at a time you pick.</li>
+    </ol>
+    <p>When you're done, fill in the short feedback form below. It takes about 3 minutes.</p>
+
+    <section class="fb" id="feedback" aria-labelledby="fbH">
+      <h2 id="fbH">Tell us how it went</h2>
+      <p>Answer after trying the three tasks. There are no right answers: if something was confusing, that's what we need to know.</p>
+      <form id="fbForm" novalidate>
+        <label class="fl" for="fbName">Your first name or initials <small>(optional)</small></label>
+        <input class="fi" id="fbName" name="name" maxlength="40" autocomplete="off">
+        <fieldset class="fq"><legend>1. Adding an appliance: did you manage it?</legend>
+          <div class="fc" data-g="t1" data-o="yes:Yes, easily|help:Yes, with some trouble|no:No"></div>
+          <p class="fs">How easy was it? 1 is very hard, 7 is very easy.</p><div class="fc n" data-g="t1e" data-o="1|2|3|4|5|6|7"></div>
+          <textarea class="fi" name="t1n" maxlength="600" placeholder="What slowed you down or confused you? (optional)" aria-label="Notes on adding an appliance"></textarea>
+        </fieldset>
+        <fieldset class="fq"><legend>2. Checking a repair: did you get a clear answer?</legend>
+          <div class="fc" data-g="t2" data-o="yes:Yes, clear|help:Partly|no:No"></div>
+          <p class="fs">After the check, what would you do?</p><div class="fc" data-g="t2a" data-o="brand:Call the brand|uc:Book on Urban Company|usual:Call my usual technician|unsure:Not sure"></div>
+          <p class="fs">How easy was it? 1 is very hard, 7 is very easy.</p><div class="fc n" data-g="t2e" data-o="1|2|3|4|5|6|7"></div>
+          <textarea class="fi" name="t2n" maxlength="600" placeholder="Was anything in the answer surprising or unclear? (optional)" aria-label="Notes on the repair check"></textarea>
+        </fieldset>
+        <fieldset class="fq"><legend>3. Setting a reminder: did it reach your calendar?</legend>
+          <div class="fc" data-g="t3" data-o="yes:Yes|tried:I tried, but it didn't|no:I didn't try"></div>
+          <p class="fs">How easy was it? 1 is very hard, 7 is very easy.</p><div class="fc n" data-g="t3e" data-o="1|2|3|4|5|6|7"></div>
+          <textarea class="fi" name="t3n" maxlength="600" placeholder="Anything about the reminder you'd change? (optional)" aria-label="Notes on reminders"></textarea>
+        </fieldset>
+        <fieldset class="fq"><legend>4. Would you add all your appliances?</legend>
+          <div class="fc" data-g="qa" data-o="yes:Yes, all|some:Some of them|no:No"></div>
+          <textarea class="fi" name="qaw" maxlength="600" placeholder="Why? (optional)" aria-label="Why or why not"></textarea>
+        </fieldset>
+        <fieldset class="fq"><legend>5. When a reminder like this goes off, who would you call?</legend>
+          <div class="fc" data-g="qr" data-o="uc:Book on Urban Company|usual:My usual person|depends:It depends"></div>
+          <textarea class="fi" name="qrw" maxlength="600" placeholder="Why? (optional)" aria-label="Why that choice"></textarea>
+        </fieldset>
+        <fieldset class="fq"><legend>6. Next time something at home breaks, what will you do first?</legend>
+          <textarea class="fi" name="qn" maxlength="600" aria-label="What you will do first"></textarea>
+          <label class="fl" for="fbOther">Anything else? <small>(optional)</small></label>
+          <textarea class="fi" id="fbOther" name="qo" maxlength="600"></textarea>
+        </fieldset>
+        <p class="fs" id="fbAuto"></p>
+        <button class="fbtn" type="submit">Send feedback</button>
+        <div class="fout" id="fbOut" aria-live="polite"></div>
+      </form>
+    </section>
+
+    <section class="fb" id="results" aria-labelledby="rsH" hidden>
+      <h2 id="rsH">Test results<span>Only you see this section</span></h2>
+      <p id="rsNote">Loading saved feedback…</p>
+      <div id="rsSum"></div>
+      <div id="rsList"></div>
+      <label class="fl" for="rsPaste">Add feedback a tester sent you</label>
+      <p class="fs" style="margin-top:0">Paste the whole WhatsApp message, including the line that starts with HP1.</p>
+      <textarea class="fi" id="rsPaste" rows="4"></textarea>
+      <div class="fbrow"><button class="fbtn" type="button" data-act="rsAdd">Add to results</button><button class="fbtn o" type="button" data-act="rsCsv">Download all as CSV</button></div>
+      <div class="fout" id="rsOut" aria-live="polite"></div>
+    </section>
+    <h3>What each part answers</h3>
+    <div class="ev">
+      <div><b>Next jobs</b><span>11 of 16 customers in the segment took their next job elsewhere or hadn't done it yet. Two of three interviewees asked for reminders without being prompted, one at a time he picks.</span></div>
+      <div><b>Before a repair</b><span>One interviewee paid a visit fee for an AC repair her warranty covered. Surprise costs on AC and appliance repairs were the reviews' top complaint.</span></div>
+      <div><b>Appliances</b><span>Two of three interviewees wanted one place for their appliances, warranties and past jobs.</span></div>
+    </div>
+    <h3>Ground rules for this prototype</h3>
+    <ul>
+      <li>It never books a service, messages Urban Company or a professional, or touches your account. Links open the brand's or Urban Company's public site, where you decide.</li>
+      <li>It works only from what you type and from public warranty and maintenance information, listed below. It does not scrape Urban Company.</li>
+      <li>Your home plan is saved in this browser only. If AI is on, it sees only the text you type into it.</li>
+      <li>Feedback you send holds your answers plus four counts: appliances added, repair checks run, reminders opened and reminders saved. It never includes brands, dates or prices.</li>
+    </ul>
+    <p class="aist" id="aist">AI: connecting…</p>
+    <h3>Public sources behind the defaults</h3>
+    <ul class="srcs" id="srcs"></ul>
+  </section>
+</main>
+
+<script>
+/* Feedback sheet: paste the Google Apps Script web app link (ends in /exec) between the quotes.
+   Leave it empty and testers send their feedback on WhatsApp instead. */
+const FEEDBACK_URL = '';
+(()=>{
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const NOW=new Date();const TODAY=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate());
+const ymNow=`${TODAY.getFullYear()}-${pad(TODAY.getMonth()+1)}`;
+function ymD(s){if(!s)return null;const m=/^(\d{4})(?:-(\d{1,2}))?$/.exec(s);if(!m)return null;return new Date(+m[1],(m[2]?+m[2]:6)-1,1)}
+function addM(d,n){return new Date(d.getFullYear(),d.getMonth()+n,1)}
+const fM=d=>d.toLocaleDateString('en-IN',{month:'short',year:'numeric'});
+const fD=d=>d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+const dD=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||'');return m?new Date(+m[1],+m[2]-1,+m[3]):new Date(s)};
+const isoL=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const days=d=>Math.round((d-TODAY)/864e5);
+const rs=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const uid=()=>Math.random().toString(36).slice(2,9);
+
+/* ---------- public sources ---------- */
+const SRC={
+ bajajAC:{t:'Bajaj Finserv: ACs with a 10-year warranty (2026)',u:'https://www.bajajfinserv.in/best-10-year-warranty-ac-in-india'},
+ daikin:{t:'Daikin India: standard warranty on inverter split ACs',u:'https://www.daikinindia.com/node/36163'},
+ ifbAC:{t:'IFB: AC warranty terms (gas and labour on compressor failure)',u:'https://www.ifbappliances.com/ac-super-warranty-terms-and-conditions'},
+ haierW:{t:'Haier India: warranty by product',u:'https://www.haier.com/in/service-support/warranty-declaration/'},
+ bosch:{t:'Bosch India: warranty terms by product',u:'https://www.bosch-home.in/experience-bosch/warranty-terms-and-conditions'},
+ samsungW:{t:'Flipkart: Samsung manufacturer warranty by product',u:'https://www.flipkart.com/pages/samsung-ext-warranty-tnc'},
+ liebherr:{t:'Liebherr India: claims need the authorised service partner',u:'https://www-assets.liebherr.com/media/bu-media/lhbu-hau/countries/in/warranty_terms__conditions_-_refrigerator_manufactured_in_india.pdf'},
+ havells:{t:'Havells: storage geyser warranty (product, tank, element)',u:'https://havells.com/havells_studio/ghwaibtwb006-c.html'},
+ haierAC:{t:'Haier India: how often to service an AC',u:'https://www.haier.com/in/blogs/how-often-should-you-service-your-air-conditioner.shtml'},
+ lgAC:{t:'LG India: AC service and care guide',u:'https://www.lg.com/in/air-conditioners/ac-installation-service-repair-guide/'},
+ kent:{t:'KENT: how to maintain an RO purifier',u:'https://www.kent.co.in/blog/?p=188'},
+ bajajGeyser:{t:'Bajaj Finserv: cleaning a geyser',u:'https://www.bajajfinserv.in/how-to-clean-a-geyser'},
+ bajajACcare:{t:'Bajaj Finserv: AC maintenance guide',u:'https://www.bajajfinserv.in/ac-maintenance-guide'},
+ bajajClaim:{t:'Bajaj Finserv: how to claim an AC warranty',u:'https://www.bajajfinserv.in/how-to-claim-ac-warranty'},
+ resqWM:{t:'Reliance Digital resQ: typical washing machine repair costs',u:'https://www.reliancedigital.in/product/2-years-resq-care-plan-rcp-extended-warranty-renewal-washing-machine-9500568'},
+ resqGy:{t:'Reliance Digital resQ: typical geyser repair costs',u:'https://www.reliancedigital.in/product/2-years-resq-care-plan-rcp-extended-warranty-renewal-geyser-9500389'}
+};
+const sl=k=>SRC[k]?`<a href="${SRC[k].u}" target="_blank" rel="noopener">${esc(SRC[k].t.split(':')[0])}</a>`:'';
+
+/* ---------- appliance types (defaults are typical, the warranty card decides) ---------- */
+const TYPES={
+ ac:{n:'Split AC',unit:1,part:'Compressor',py:10,every:6,svc:'AC service',hint:'Most inverter split ACs carry 10 years on the compressor; fixed-speed and window units often 5. Some brands also cover the PCB for 5 years.',src:['bajajAC','daikin','haierAC','lgAC']},
+ acw:{n:'Window AC',unit:1,part:'Compressor',py:5,every:6,svc:'AC service',hint:'Window ACs usually get 1 year on the whole unit and up to 5 on the compressor.',src:['bajajAC','haierAC']},
+ fridge:{n:'Refrigerator',unit:1,part:'Compressor',py:10,every:0,svc:'Fridge check-up',hint:'Usually 1 year on the whole fridge (some brands 2) and 5 to 10 on the compressor.',src:['haierW','bosch','samsungW']},
+ washer:{n:'Washing machine',unit:2,part:'Motor',py:10,every:12,svc:'Washing machine service',hint:'Usually 2 years on the whole machine (some brands 3 to 5) and about 10 on the motor.',src:['bosch','haierW','samsungW']},
+ ro:{n:'Water purifier',unit:1,part:'',py:0,every:6,svc:'Water purifier filter check',hint:'Check your card for the warranty. KENT suggests changing sediment and carbon filters about every 12 months.',src:['kent']},
+ geyser:{n:'Geyser',unit:2,part:'Inner tank',py:7,every:12,svc:'Geyser service and descaling',hint:'Storage geysers often get 2 years on the product and 7 on the inner tank. Service yearly, or every 6 months with hard water.',src:['havells','bajajGeyser']},
+ chimney:{n:'Kitchen chimney',unit:2,part:'Motor',py:5,every:6,svc:'Chimney deep cleaning',hint:'Bosch gives 2 years on hoods plus 3 more on the motor. The 6-month cleaning gap is our suggestion; change it.',src:['bosch']}
+};
+const HJ={deep:{n:'Home deep cleaning',every:6},pest:{n:'Pest control',every:3},sofa:{n:'Sofa and carpet cleaning',every:6},tank:{n:'Water tank cleaning',every:6},bath:{n:'Bathroom deep cleaning',every:3}};
+const BRANDS=['LG','Samsung','Daikin','Voltas','Blue Star','Lloyd','Carrier','Hitachi','Panasonic','Godrej','Haier','Whirlpool','IFB','Bosch','Kent','Aquaguard','Livpure','Pureit','AO Smith','Havells','Racold','Bajaj','Crompton','V-Guard','Faber','Elica','Hindware','Glen','Mitsubishi','Toshiba','Onida','Hisense','TCL','Liebherr','Sony','Mi','Croma','Lifelong'];
+
+/* ---------- symptoms: what to check, what may be on the rate card ---------- */
+const VISIT={n:'Visit or inspection charge',range:null,always:1};
+const SYM={
+ ac:[
+  {k:'nocool',l:'Not cooling well',kw:['cool','warm','hot','not cold','cooling'],diy:['Clean the indoor filters. LG suggests every 2 to 4 weeks in summer.','Check it is on Cool, not Fan or Dry, and set to about 24°C.','Make sure nothing blocks the outdoor unit.'],lines:[{n:'AC service or jet cleaning',range:[500,1500],src:'bajajACcare'},{n:'Gas check, and refill only if a leak is found'},{n:'Compressor check or replacement',part:'compressor',range:[8000,20000],src:'bajajAC'}],ask:['Can you show me the leak before refilling gas?']},
+  {k:'leak',l:'Water dripping indoors',kw:['drip','leak','water'],diy:['Check the drain pipe outside isn\'t bent, blocked or lifted above the unit.'],lines:[{n:'Drain pipe and tray cleaning'},{n:'AC service or jet cleaning',range:[500,1500],src:'bajajACcare'}]},
+  {k:'noon',l:'Won\'t turn on',kw:['turn on','start','dead','power','remote'],diy:['Check the MCB and the stabiliser.','Put new batteries in the remote.'],lines:[{n:'PCB check or repair',part:'pcb'},{n:'Capacitor replacement'}]},
+  {k:'noise',l:'Noise or bad smell',kw:['noise','sound','smell','odour','odor','musty'],diy:['Clean the filters. A musty smell usually means it needs a service.'],lines:[{n:'AC service or jet cleaning',range:[500,1500],src:'bajajACcare'},{n:'Fan motor check'}]}],
+ fridge:[
+  {k:'nocool',l:'Not cooling',kw:['cool','warm','cold'],diy:['Leave a few centimetres of space behind it for air.','Check the door seal closes fully.','Don\'t pack the shelves so tight that air can\'t move.'],lines:[{n:'Gas check and refill'},{n:'Thermostat or sensor replacement'},{n:'Compressor check or replacement',part:'compressor'}]},
+  {k:'leak',l:'Water leaking',kw:['leak','water','puddle'],diy:['Clear the small drain hole at the back of the fridge section.'],lines:[{n:'Drain cleaning'},{n:'Defrost system check'}]},
+  {k:'ice',l:'Ice building up',kw:['ice','frost'],diy:['Make sure the door isn\'t left ajar.'],lines:[{n:'Defrost heater or timer replacement'}]},
+  {k:'noise',l:'Loud noise',kw:['noise','sound','hum','rattle'],diy:['Check it stands level and isn\'t touching the wall.'],lines:[{n:'Fan motor check'},{n:'Compressor check',part:'compressor'}]},
+  {k:'noon',l:'Not turning on',kw:['turn on','dead','power','start'],diy:['Check the plug, socket and stabiliser.'],lines:[{n:'PCB or relay check'},{n:'Compressor check',part:'compressor'}]}],
+ washer:[
+  {k:'nodrain',l:'Not draining',kw:['drain','water stays','standing water'],diy:['Clean the drain filter; your manual shows where it is.','Check the drain hose isn\'t bent.'],lines:[{n:'Drain pump replacement'},{n:'Drain filter cleaning'}]},
+  {k:'nospin',l:'Not spinning',kw:['spin','drum','rotate'],diy:['Spread the clothes evenly and try the spin cycle again.'],lines:[{n:'Belt replacement'},{n:'Motor repair or replacement',part:'motor',range:[2500,8000],src:'resqWM'},{n:'PCB or control panel repair',range:[1500,4500],src:'resqWM'}]},
+  {k:'leak',l:'Leaking',kw:['leak','water'],diy:['Check the inlet hose is tight and the door seal is clean.'],lines:[{n:'Hose or door-seal replacement'}]},
+  {k:'noise',l:'Shaking or noise',kw:['shake','noise','vibrat','bang'],diy:['Level the feet. On a new machine, check the transit bolts are out.'],lines:[{n:'Shock absorber or bearing replacement'}]},
+  {k:'error',l:'Error code or won\'t start',kw:['error','code','start','display','door'],diy:['Switch it off at the socket for 5 minutes, then restart. Note the error code.'],lines:[{n:'PCB or control panel repair',range:[1500,4500],src:'resqWM'},{n:'Door-lock replacement'}]}],
+ ro:[
+  {k:'flow',l:'Low water flow',kw:['slow','flow','less water','low'],diy:['Check the inlet tap is fully open.'],lines:[{n:'Filter replacement'},{n:'RO membrane replacement'},{n:'Pump check'}]},
+  {k:'taste',l:'Bad taste or smell',kw:['taste','smell','odour','salty'],diy:['Note when the filters were last changed.'],lines:[{n:'Filter replacement'},{n:'Tank cleaning'}]},
+  {k:'leak',l:'Leaking',kw:['leak','drip','water'],diy:['Turn off the inlet tap until it\'s fixed.'],lines:[{n:'Pipe or connector replacement'}]},
+  {k:'noon',l:'Not starting or noisy',kw:['start','noise','sound','power','dead'],diy:['Check the power and that the inlet tap is open.'],lines:[{n:'Pump or power adapter check'}]}],
+ geyser:[
+  {k:'noheat',l:'Not heating',kw:['heat','cold','warm','hot'],diy:['Check the MCB, the geyser switch and the thermostat knob.'],lines:[{n:'Heating element or thermostat replacement',range:[900,2500],src:'resqGy'},{n:'PCB or controller',range:[500,1500],src:'resqGy'}]},
+  {k:'leak',l:'Leaking',kw:['leak','drip','water'],safety:'Switch it off at the MCB before you touch it.',diy:[],lines:[{n:'Safety valve replacement'},{n:'Tank lining or tank check',part:'tank',range:[1500,4000],src:'resqGy'}]},
+  {k:'trip',l:'Trips the MCB or gives a shock',kw:['trip','shock','spark','mcb'],safety:'Switch it off at the MCB and don\'t use it until it has been checked.',diy:[],lines:[{n:'Heating element or thermostat replacement',range:[900,2500],src:'resqGy'},{n:'Wiring check'}]},
+  {k:'rust',l:'Rusty or smelly water',kw:['rust','brown','smell'],diy:[],lines:[{n:'Anode rod replacement',range:[200,500],src:'resqGy'},{n:'Descaling and cleaning'}]}],
+ chimney:[
+  {k:'suction',l:'Weak suction',kw:['suction','smoke','pull'],diy:['Wash the filters in hot soapy water.'],lines:[{n:'Chimney deep cleaning'},{n:'Motor check',part:'motor'}]},
+  {k:'noise',l:'Noise',kw:['noise','sound','rattle'],diy:[],lines:[{n:'Fan or motor check',part:'motor'}]},
+  {k:'oil',l:'Oil dripping',kw:['oil','drip'],diy:['Clean the filters and the oil collector.'],lines:[{n:'Chimney deep cleaning'}]},
+  {k:'noon',l:'Not turning on',kw:['start','dead','power','turn on'],diy:['Check the plug and the wall switch.'],lines:[{n:'PCB or switch repair'},{n:'Motor check',part:'motor'}]}]
+};
+SYM.acw=SYM.ac;
+const ASK=['What is the visit fee if I decide not to go ahead?','Is the part genuine, and does it come with its own warranty?'];
+
+/* ---------- state ---------- */
+const KEY='homeplan.v1';
+const blank=()=>({v:1,ap:[],hj:[],rem:{before:7,time:'09:00'},seen:0,t:{checks:0,v:[],ro:0,rs:0}});
+let S=blank();
+try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&o.v===1)S=Object.assign(blank(),o)}}catch(e){}
+if(!S.t)S.t={checks:0,v:[],ro:0,rs:0};
+let saveOK=true;
+const track=(k,v)=>{if(k==='v'){S.t.v.push(v);S.t.v=S.t.v.slice(-10)}else S.t[k]=(S.t[k]||0)+1;save();if(typeof fbAuto==='function')fbAuto()};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){saveOK=false}}
+const UI={tab:'jobs',r:{aid:'',sym:'',text:'',res:null,busy:false,prices:{}},parse:''};
+
+/* ---------- warranty maths ---------- */
+const tN=a=>TYPES[a.type]?TYPES[a.type].n:'Appliance';
+const lowT=a=>tN(a).toLowerCase().replace(/\bac\b/,'AC');
+const nm=a=>a.brand?a.brand+' '+lowT(a):tN(a);
+function cover(a){
+ const b=ymD(a.bought);const o={b,unit:null,part:null,ext:a.ext?ymD(a.ext):null};
+ if(b){o.unit=addM(b,12*(+a.unit||0));if(a.part&&+a.py)o.part=addM(b,12*(+a.py))}
+ return o;
+}
+const live=d=>d&&d>TODAY;
+
+/* ---------- next jobs ---------- */
+function jobs(){
+ const out=[];
+ for(const a of S.ap){
+  const t=TYPES[a.type]||{};const ev=+a.every||0;
+  if(ev>0){const base=ymD(a.last)||ymD(a.bought);let due,why;
+   if(ymD(a.last)){due=addM(ymD(a.last),ev);why=`Last done ${fM(ymD(a.last))} · every ${ev} months`}
+   else{due=TODAY;why=`No service logged yet. Mark it done after the next one, or add the last date under Appliances. Suggested every ${ev} months.`}
+   out.push({id:'s-'+a.id,kind:'svc',a,title:t.svc||'Service',sub:nm(a),due,why,type:a.type,nodate:!ymD(a.last)});}
+  const c=cover(a);
+  if(live(c.unit)&&days(c.unit)<=150)out.push({id:'w-'+a.id,kind:'war',a,title:'Full warranty ends',sub:nm(a),due:c.unit,why:`Get any faults checked by ${a.brand||'the brand'} while repairs are free.`,type:a.type});
+ }
+ for(const h of S.hj){const ev=+h.every||3;const base=ymD(h.last);const due=base?addM(base,ev):TODAY;
+  out.push({id:'h-'+h.id,kind:'home',h,title:HJ[h.k]?HJ[h.k].n:'Home job',sub:'Whole home',due,why:base?`Last done ${fM(base)} · every ${ev} months`:'No date yet. Mark it done after the next one.',type:'home'});}
+ return out.sort((x,y)=>x.due-y.due);
+}
+function dueChip(d){const n=days(d);if(n<-1)return `<span class="chip r">${Math.round(-n/30)>=1?Math.round(-n/30)+' mo':(-n)+' days'} overdue</span>`;if(n<=0)return '<span class="chip r">Due now</span>';if(n<=30)return `<span class="chip w">Due in ${n} days</span>`;return `<span class="chip">Due ${fM(d)}</span>`}
+function remAt(d){const r=new Date(d.getFullYear(),d.getMonth(),d.getDate()-(+S.rem.before||0));const [h,m]=(S.rem.time||'09:00').split(':');r.setHours(+h||9,+m||0,0,0);if(r<NOW){const t=new Date(NOW);t.setDate(t.getDate()+1);t.setHours(+h||9,+m||0,0,0);return t}return r}
+const leadTxt=()=>({0:'on the day',1:'1 day before',3:'3 days before',7:'1 week before',14:'2 weeks before'})[S.rem.before]||S.rem.before+' days before';
+const tStr=t=>{const [h,m]=(t||'09:00').split(':');const d=new Date(2000,0,1,+h,+m);return d.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})};
+
+/* ---------- icons ---------- */
+const IC={
+ ac:'<rect x="3" y="6" width="18" height="8" rx="2"/><path d="M6 11h12M8 17l-1 3M12 17v3M16 17l1 3"/>',acw:'<rect x="4" y="5" width="16" height="13" rx="2"/><path d="M7 9h10M7 12h10M7 15h10"/>',
+ fridge:'<rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 10h12M9 6v2M9 13v3"/>',washer:'<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="13" r="4.5"/><path d="M7 6h3"/>',
+ ro:'<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',geyser:'<rect x="7" y="3" width="10" height="16" rx="5"/><path d="M10 21h4M12 8c1.5 1.5 1.5 3 0 4.5-1.5-1.5-1.5-3 0-4.5z"/>',
+ chimney:'<path d="M9 3h6v6l5 5H4l5-5z"/><path d="M6 18h12"/>',wrench:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/>'
+};
+const ico=t=>`<span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${IC[t]||IC.home}</svg></span>`;
+const ARR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>';
+
+/* ---------- views ---------- */
+function vStart(){
+ return `<h2 class="h2">Set up your home plan</h2>
+ <p class="sub">Tell us which appliances you have and roughly when you bought them. It takes a minute and stays on this device.</p>
+ <label class="lbl" for="desc">Describe them in your own words</label>
+ <textarea class="inp" id="desc" placeholder="e.g. Daikin split AC bought March 2024, Kent RO from 2022, LG washing machine about 2 years old">${esc(UI.parse)}</textarea>
+ <div style="height:10px"></div>
+ <button class="btn" type="button" data-act="parse">Add these</button>
+ <p class="note" id="parseNote"></p>
+ <h3 class="h3">Or add one at a time</h3>
+ <div class="chips">${Object.entries(TYPES).map(([k,t])=>`<button type="button" data-act="addType" data-t="${k}">${esc(t.n)}</button>`).join('')}</div>
+ <h3 class="h3">Just looking?</h3>
+ <button class="btn o" type="button" data-act="sample">Fill in a sample home</button>
+ <p class="note">The sample is a made-up home you can clear later from settings.</p>`;
+}
+function vJobs(){
+ if(!S.ap.length&&!S.hj.length)return vStart();
+ const J=jobs();
+ return `<button class="short" type="button" data-act="goRep">${ico('wrench')}<div><b>Something not working?</b><span>Check the warranty and likely cost before you book.</span></div>${ARR}</button>
+ <h2 class="h2">Your home's next jobs</h2>
+ <div class="rset"><span>Reminders ${esc(leadTxt())}, at ${esc(tStr(S.rem.time))}</span><button class="lnk" type="button" data-act="settings">Change</button></div>
+ ${J.length?J.map(j=>`<article class="card"><div class="jhead">${ico(j.type)}<div style="flex:1"><b>${esc(j.title)}</b><span>${esc(j.sub)}</span></div>${j.nodate?'<span class="chip w">Date unknown</span>':dueChip(j.due)}</div>
+  <p class="jwhy">${esc(j.why)}</p>
+  <div class="row"><button class="btn s" type="button" data-act="remind" data-j="${j.id}">Remind me</button>${j.kind==='war'?`<button class="btn s o" type="button" data-act="repFor" data-a="${j.a.id}">Check a fault</button>`:`<button class="btn s o" type="button" data-act="done" data-j="${j.id}">Mark done</button>`}</div></article>`).join(''):'<p class="empty">Nothing planned yet. Add a service gap to an appliance to see its next job.</p>'}
+ <h3 class="h3">Whole-home jobs</h3>
+ <p class="sub">Cleaning and pest control have no warranty, but they come round again.</p>
+ <div class="chips">${Object.entries(HJ).filter(([k])=>!S.hj.some(h=>h.k===k)).map(([k,h])=>`<button type="button" data-act="addHJ" data-k="${k}">+ ${esc(h.n)}</button>`).join('')||'<span class="sub">All added.</span>'}</div>`;
+}
+function bar(from,to,col){const tot=to-from;const p=Math.max(0,Math.min(100,(TODAY-from)/tot*100));return `<div class="bar"><i style="width:${p.toFixed(0)}%;background:${col}"></i></div>`}
+function wRow(label,b,end){if(!end)return '';const on=live(end);return `<div class="wrow"><span class="lab">${esc(label)}</span><span class="chip ${on?'g':''}">${on?'Covered to':'Ended'} ${fM(end)}</span>${bar(b,end,on?'var(--g)':'#C9C9CF')}</div>`}
+function vAp(){
+ if(!S.ap.length)return vStart();
+ return `<h2 class="h2">Your appliances</h2><p class="sub">Warranty dates are worked out from what you entered. Your warranty card is what counts.</p>
+ ${S.ap.map(a=>{const c=cover(a);const t=TYPES[a.type]||{};const jobs=(a.jobs||[]).slice().sort((x,y)=>y.d.localeCompare(x.d));
+  const nx=(+a.every>0&&ymD(a.last))?fM(addM(ymD(a.last),+a.every)):'';
+  return `<article class="card" id="ap-${a.id}"><div class="jhead">${ico(a.type)}<div style="flex:1"><b>${esc(nm(a))}</b><span>${c.b?'Bought '+fM(c.b):'Purchase date not added'}${a.model?' · '+esc(a.model):''}</span></div></div>
+  ${c.b?wRow('Whole unit',c.b,c.unit)+(a.part&&+a.py?wRow(a.part,c.b,c.part):'')+(c.ext?wRow('Extended plan',c.b,c.ext):''):`<p class="jwhy">Add the purchase month to see what's still covered. It's on your invoice.</p>`}
+  <p class="jwhy" style="margin-top:10px">${+a.every>0?`Service every ${+a.every} months · ${nx?'last '+fM(ymD(a.last))+' · next '+nx:'no service logged yet'}`:'No routine service set'}</p>
+  ${jobs.length?`<div class="hist">${jobs.slice(0,4).map(j=>`<div><span>${esc(fD(dD(j.d)))} · ${esc(j.w)}${j.who?' · '+esc(j.who):''}</span><b>${j.c?rs(j.c):''}</b></div>`).join('')}</div>`:''}
+  <div class="row" style="margin-top:12px"><button class="btn s o" type="button" data-act="log" data-a="${a.id}">Log job</button><button class="btn s o" type="button" data-act="repFor" data-a="${a.id}">Check fault</button><button class="btn s o" type="button" data-act="edit" data-a="${a.id}">Edit</button></div></article>`}).join('')}
+ <button class="btn" type="button" data-act="add">Add an appliance</button>`;
+}
+function vRep(){
+ const r=UI.r;
+ if(!S.ap.length)return `<h2 class="h2">Before you book a repair</h2><p class="sub">Find out whether the brand should fix it for free, and what it's likely to cost if not. Nothing gets booked.</p>
+  <p class="jwhy">First, add the appliance that's playing up. You need its brand and roughly when you bought it.</p>
+  <div class="chips">${Object.entries(TYPES).map(([k,t])=>`<button type="button" data-act="addType" data-t="${k}">${esc(t.n)}</button>`).join('')}</div>`;
+ if(!r.aid||!S.ap.some(a=>a.id===r.aid))r.aid=S.ap[0].id;
+ const a=S.ap.find(x=>x.id===r.aid);const sy=SYM[a.type]||[];
+ return `<h2 class="h2">Before you book a repair</h2><p class="sub">Check the warranty and the likely cost first. Nothing gets booked.</p>
+ <span class="lbl">Which appliance?</span>
+ <div class="pick">${S.ap.map(x=>`<button type="button" data-act="pickA" data-a="${x.id}" aria-pressed="${x.id===r.aid}">${ico(x.type)}<div><b>${esc(nm(x))}</b><span>${x.bought?'Bought '+fM(ymD(x.bought)):'Purchase date missing'}</span></div></button>`).join('')}</div>
+ <button class="lnk" type="button" data-act="add" style="margin-top:8px">+ Add another appliance</button>
+ <span class="lbl">What's wrong?</span>
+ <div class="chips">${sy.map(s=>`<button type="button" data-act="pickS" data-s="${s.k}" aria-pressed="${s.k===r.sym}">${esc(s.l)}</button>`).join('')}</div>
+ <label class="lbl" for="rtext">Or describe it <small>(optional)</small></label>
+ <textarea class="inp" id="rtext" placeholder="e.g. cooling is weak since last week and there's water dripping">${esc(r.text)}</textarea>
+ <div style="height:10px"></div>
+ <button class="btn" type="button" data-act="check" ${r.busy?'disabled':''}>${r.busy?'Checking…':'Check before I book'}</button>
+ <div id="res">${r.res?vResult(a,r.res):''}</div>`;
+}
+function verdict(a,res){
+ const c=cover(a);const B=a.brand||'the brand';
+ if(!c.b)return {cls:'n',h:'Add the purchase month to check the warranty',p:'It\'s on your invoice or warranty card. Until then, ask the brand before you book.',call:true};
+ if(live(c.unit))return {cls:'g',h:`Call ${B} first: it's under full warranty`,p:`Your ${tN(a).toLowerCase()} is covered until about ${fM(c.unit)}. A repair by anyone else, Urban Company included, can void it, and you may still pay a visit fee.`,call:true};
+ if(c.ext&&live(c.ext))return {cls:'g',h:'Call your extended-plan provider first',p:`Your extended plan runs until about ${fM(c.ext)}.`,call:true};
+ const part=res.part;const pName=(a.part||'').toLowerCase();
+ if(part&&part!=='none'&&pName&&pName.includes(part)&&live(c.part))return {cls:'w',h:`Ask ${B} first: the ${pName} is still covered`,p:`If the ${pName} is at fault, it's covered until about ${fM(c.part)}. Gas charging and labour may still be charged, so ask before work starts.`,call:true,src:'ifbAC'};
+ if(part==='pcb'&&a.type==='ac'&&c.b&&live(addM(c.b,60)))return {cls:'w',h:`Check your card: ${B} may cover the PCB`,p:`Some brands, Daikin among them, cover the AC's PCB for 5 years, which for yours would run to about ${fM(addM(c.b,60))}.`,call:true,src:'daikin'};
+ return {cls:'n',h:`${B==='the brand'?'The brand':B}'s warranty has ended`,p:`Full cover ended around ${fM(c.unit)}${c.part&&!live(c.part)?' and the '+pName+' cover around '+fM(c.part):''}. Compare the likely cost below before you book.`,call:false};
+}
+function vResult(a,res){
+ const v=verdict(a,res);const B=a.brand||'';const q=encodeURIComponent(`${B} ${tN(a)} customer care warranty service India`.trim());
+ const {main,maybe}=split(res);const lines=[...main,...maybe];
+ const past=(a.jobs||[]).filter(j=>j.c);
+ return `<div class="verd ${v.cls}"><b>${esc(v.h)}</b><p>${esc(v.p)}${v.src?' Source: '+sl(v.src)+'.':''}</p></div>
+ ${res.safety?`<div class="verd r"><b>Safety first</b><p>${esc(res.safety)}</p></div>`:''}
+ ${res.sum?`<p class="jwhy"><b>${esc(res.sum)}</b>${res.ai?'<span class="ai">AI</span>':''}</p>`:''}
+ ${v.call?`<div class="row" style="margin-bottom:6px"><a class="btn" href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener">Find ${esc(B||'the brand')}'s service number</a></div><p class="note">Have your invoice and warranty card ready (${sl('bajajClaim')}). Claims usually need the brand's own service: Liebherr, for one, says so in its terms (${sl('liebherr')}).</p>`:''}
+ ${res.diy.length?`<h3 class="h3">Try these first</h3><ul class="ul">${res.diy.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>`:''}
+ <h3 class="h3">${v.call?'If you book anyway: likely cost':'Likely cost if you book'}</h3>
+ <p class="sub">Open this service in the Urban Company app and copy the prices from its rate card into the boxes. Where we found a public typical range, it fills the gap until you do.</p>
+ <div id="lines">${lines.map((l,i)=>`${i===main.length?`<h3 class="h3" style="margin-bottom:0">Only if the technician finds it</h3><p class="sub" style="margin:2px 0 0">${v.cls==='w'?'Likely covered by '+esc(B||'the brand')+' for you, so ask them first. ':''}Not counted in the likely total.</p>`:''}<div class="line"><div><b>${esc(l.n)}</b><span>${l.range?`Typical ${rs(l.range[0])}–${rs(l.range[1]).slice(1)} · ${sl(l.src)}`:l.always?'Charged even if you don\'t go ahead':'No public range found: use the rate card'}</span></div><input inputmode="numeric" aria-label="Price for ${esc(l.n)} from the rate card" placeholder="₹ price" data-price="${i}" value="${esc(UI.r.prices[i]||'')}"></div>`).join('')}</div>
+ <div class="tot"><b id="totV"></b><p id="totNote" class="sub"></p></div>
+ ${past.length?`<p class="note">Your past bills for this ${esc(tN(a).toLowerCase())}: ${past.map(j=>`${esc(j.w)} ${rs(j.c)} (${esc(fM(dD(j.d)))})`).join('; ')}.</p>`:''}
+ <h3 class="h3">Ask before work starts</h3><ul class="ul">${[...res.ask,...ASK].slice(0,4).map(d=>`<li>${esc(d)}</li>`).join('')}</ul>
+ <div class="row" style="margin-top:14px"><a class="btn ${v.call?'o':''}" href="https://www.urbancompany.com/" target="_blank" rel="noopener">Open Urban Company to book it yourself</a></div>
+ <div class="row" style="margin-top:8px"><button class="btn o" type="button" data-act="saveCheck">Save this check to its history</button></div>
+ <p class="note">This prototype doesn't book anything or contact anyone. Ranges are public typical figures, not Urban Company's prices.</p>`;
+}
+const isMaybe=l=>['compressor','motor','tank'].includes(l.part)||/gas|membrane/i.test(l.n);
+function split(res){return {main:[VISIT,...res.lines.filter(l=>!isMaybe(l))],maybe:res.lines.filter(isMaybe)}}
+function total(){
+ const res=UI.r.res;if(!res)return;const {main,maybe}=split(res);let lo=0,hi=0,miss=0,any=0;
+ main.forEach((l,i)=>{const v=parseFloat(String(UI.r.prices[i]||'').replace(/[^\d.]/g,''));if(v>0){lo+=v;hi+=v;any++}else if(l.range){lo+=l.range[0];hi+=l.range[1];any++}else miss++});
+ const tv=$('#totV'),tn=$('#totNote');if(!tv)return;
+ tv.textContent=any?(lo===hi?rs(lo):`${rs(lo)}–${rs(hi).slice(1)}`):'Add prices';
+ let t=miss?`Likely total. ${miss} item${miss>1?'s':''} still ${miss>1?'need':'needs'} a price from the rate card.`:'Likely total for the usual fix.';
+ const ex=maybe.map((l,j)=>{const v=parseFloat(String(UI.r.prices[main.length+j]||'').replace(/[^\d.]/g,''));return v>0?rs(v):l.range?`${rs(l.range[0])}–${rs(l.range[1]).slice(1)}`:''}).filter(Boolean);
+ if(ex.length)t+=` If more is needed: ${ex.join(' or ')} on top.`;
+ tn.textContent=t;
+}
+
+/* ---------- rendering ---------- */
+function render(){
+ const v=$('#view');const tabs=$('#tabs');
+ tabs.querySelectorAll('button').forEach(b=>{if(b.dataset.tab===UI.tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ v.innerHTML=UI.tab==='ap'?vAp():UI.tab==='rep'?vRep():vJobs();
+ total();
+}
+function go(tab){UI.tab=tab;render();$('#view').scrollTop=0}
+let tT=0;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tT);tT=setTimeout(()=>{t.hidden=true},2600)}
+
+/* ---------- sheets ---------- */
+let sheetFrom=null;
+function openSheet(html){if(!$('#sheet').innerHTML){const ae=document.activeElement;sheetFrom=ae&&ae!==document.body?{act:ae.dataset&&ae.dataset.act,id:ae.dataset&&(ae.dataset.id||ae.dataset.j||ae.dataset.a||''),el:ae}:null}$('#toast').hidden=true;$('#sheet').innerHTML='<div class="grab"></div>'+html;$('#scrim').hidden=false;const f=$('#sheet').querySelector('input,select,textarea,button:not(.x)');if(f)setTimeout(()=>f.focus(),30)}
+function closeSheet(){$('#scrim').hidden=true;$('#sheet').innerHTML='';const f=sheetFrom;sheetFrom=null;if(!f)return;setTimeout(()=>{let t=f.el&&document.body.contains(f.el)?f.el:null;if(!t&&f.act){const c=[...document.querySelectorAll(`[data-act="${f.act}"]`)];t=c.find(x=>(x.dataset.id||x.dataset.j||x.dataset.a||'')===f.id)||c[0]}if(t)t.focus()},0)}
+const head=t=>`<div class="shead"><h3 id="shT">${esc(t)}</h3><button class="x" type="button" data-act="close" aria-label="Close">×</button></div>`;
+function apForm(a,isNew){
+ const t=TYPES[a.type]||TYPES.ac;
+ return head(isNew?'Add an appliance':'Edit appliance')+`<form data-form="ap" data-id="${a.id}">
+ <label class="lbl" for="fT">Type</label><select class="inp" id="fT" name="type">${Object.entries(TYPES).map(([k,x])=>`<option value="${k}" ${k===a.type?'selected':''}>${esc(x.n)}</option>`).join('')}</select>
+ <div class="two"><div><label class="lbl" for="fB">Brand</label><input class="inp" id="fB" name="brand" list="brands" value="${esc(a.brand)}" placeholder="e.g. LG" autocomplete="off"></div>
+ <div><label class="lbl" for="fM">Model <small>(optional)</small></label><input class="inp" id="fM" name="model" value="${esc(a.model)}"></div></div>
+ <datalist id="brands">${BRANDS.map(b=>`<option value="${esc(b)}">`).join('')}</datalist>
+ <label class="lbl" for="fBo">When did you buy it? <small>(month is fine)</small></label><input class="inp" id="fBo" name="bought" type="month" max="${ymNow}" value="${esc(a.bought&&a.bought.length===7?a.bought:a.bought?a.bought+'-06':'')}">
+ <p class="note" id="fHint">${esc(t.hint)} Sources: ${t.src.map(sl).join(', ')}.</p>
+ <div class="two"><div><label class="lbl" for="fU">Full warranty <small>(years)</small></label><input class="inp" id="fU" name="unit" type="number" min="0" max="15" step="0.5" value="${esc(a.unit)}"></div>
+ <div><label class="lbl" for="fPY">${esc(a.part||'Key part')} <small>(years)</small></label><input class="inp" id="fPY" name="py" type="number" min="0" max="25" value="${esc(a.part?a.py:0)}"></div></div>
+ <input type="hidden" name="part" value="${esc(a.part||'')}">
+ <label class="lbl" for="fE">Extended plan until <small>(optional)</small></label><input class="inp" id="fE" name="ext" type="month" value="${esc(a.ext||'')}">
+ <div class="two"><div><label class="lbl" for="fEv">Service every <small>(months)</small></label><input class="inp" id="fEv" name="every" type="number" min="0" max="36" value="${esc(a.every)}"></div>
+ <div><label class="lbl" for="fL">Last serviced <small>(optional)</small></label><input class="inp" id="fL" name="last" type="month" max="${ymNow}" value="${esc(a.last||'')}"></div></div>
+ <p class="note">Set the service gap to 0 if it needs no routine service.</p><div style="height:16px"></div><button class="btn" type="submit">Save</button>
+ ${isNew?'':`<div style="height:8px"></div><button class="btn o" type="button" data-act="del" data-a="${a.id}">Remove this appliance</button>`}
+ </form>`;
+}
+function newAp(type){const t=TYPES[type]||TYPES.ac;return {id:uid(),type,brand:'',model:'',bought:'',unit:t.unit,part:t.part,py:t.py,every:t.every,last:'',ext:'',jobs:[]}}
+function remSheet(j){
+ const at=remAt(j.due);const title=`${j.title}: ${j.sub}`;const det=`${j.why.replace(/\.$/,'')}.${j.nodate?'':' Due '+fM(j.due)+'.'} Set up in the Home plan prototype.`;
+ const f=d=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+ const end=new Date(at.getTime()+30*6e4);let tz='';try{tz=Intl.DateTimeFormat().resolvedOptions().timeZone||''}catch(e){}
+ const g=`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&dates=${f(at)}/${f(end)}&details=${encodeURIComponent(det)}${tz?'&ctz='+encodeURIComponent(tz):''}`;
+ UI.ics={name:(j.title+' reminder').replace(/[^\w ]+/g,'').replace(/\s+/g,'-').toLowerCase()+'.ics',data:ics([{t:title,d:det,at,end,id:j.id}])};
+ openSheet(head('Remind me')+`<div class="when">We'll remind you<b>${esc(fD(at))}, ${esc(at.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'}))}</b><span class="sub">${j.nodate?'No service date is logged, so this is the first reminder.':esc(leadTxt())+' the due date ('+esc(fM(j.due))+').'}</span></div>
+ <button class="lnk" type="button" data-act="settings">Change when reminders come</button>
+ <p class="note">In the real app this would be a notification at the time you chose. In this prototype it goes into your own calendar.</p>
+ <div style="height:12px"></div>
+ <a class="btn" href="${esc(g)}" target="_blank" rel="noopener" data-act="gcal">Add to Google Calendar</a>
+ <div style="height:8px"></div>
+ <button class="btn o" type="button" data-act="ics" ${DL===null?'hidden':''}>Save to any calendar (.ics file)</button>
+ <div style="height:8px"></div>
+ <button class="btn o" type="button" data-act="copyRem">Copy the reminder text</button>
+ <p class="note" id="remNote"></p>`);
+ UI.remText=`${title} — ${fD(at)} ${at.toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'})}. ${det}`;
+}
+function ics(evts){
+ const f=d=>`${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+ const z=new Date();const st=`${z.getUTCFullYear()}${pad(z.getUTCMonth()+1)}${pad(z.getUTCDate())}T${pad(z.getUTCHours())}${pad(z.getUTCMinutes())}00Z`;
+ const e=s=>String(s).replace(/\\/g,'\\\\').replace(/[,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+ return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Home plan prototype//EN','CALSCALE:GREGORIAN',...evts.flatMap(v=>['BEGIN:VEVENT',`UID:${v.id}-${f(v.at)}@homeplan.prototype`,`DTSTAMP:${st}`,`DTSTART:${f(v.at)}`,`DTEND:${f(v.end)}`,`SUMMARY:${e(v.t)}`,`DESCRIPTION:${e(v.d)}`,'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${e(v.t)}`,'TRIGGER:PT0M','END:VALARM','END:VEVENT']),'END:VCALENDAR'].join('\r\n');
+}
+function setSheet(){
+ const opts=[[0,'On the day'],[1,'1 day before'],[3,'3 days before'],[7,'1 week before'],[14,'2 weeks before']];
+ openSheet(head('Reminder settings')+`<form data-form="set">
+ <label class="lbl" for="sB">Remind me</label><select class="inp" id="sB" name="before">${opts.map(([v,l])=>`<option value="${v}" ${+S.rem.before===v?'selected':''}>${l}</option>`).join('')}</select>
+ <label class="lbl" for="sT">At</label><input class="inp" id="sT" name="time" type="time" value="${esc(S.rem.time)}">
+ <div style="height:14px"></div><button class="btn" type="submit">Save</button></form>
+ <h3 class="h3">All reminders at once</h3>
+ <button class="btn o" type="button" data-act="icsAll" ${DL===null||!jobs().length?'hidden':''}>Save every next job to your calendar (.ics)</button>
+ <p class="note">${saveOK?'Your home plan is saved in this browser only.':'This browser won\'t keep data, so your plan lasts until you close the page.'}</p>
+ <h3 class="h3">Start again</h3><button class="btn o" type="button" data-act="wipe">Delete my home plan from this device</button>`);
+}
+function logSheet(a,pre){
+ openSheet(head('Log a job')+`<form data-form="log" data-id="${a.id}"><p class="sub">${esc(nm(a))}</p>
+ <label class="lbl" for="lD">When</label><input class="inp" id="lD" name="d" type="date" max="${TODAY.getFullYear()}-${pad(TODAY.getMonth()+1)}-${pad(TODAY.getDate())}" value="${TODAY.getFullYear()}-${pad(TODAY.getMonth()+1)}-${pad(TODAY.getDate())}">
+ <label class="lbl" for="lW">What was done</label><select class="inp" id="lW" name="w">${['Service','Repair','Filter change','Installation','Inspection only'].map(x=>`<option ${x===pre?'selected':''}>${x}</option>`).join('')}</select>
+ <label class="lbl" for="lWho">Who did it</label><select class="inp" id="lWho" name="who">${['Urban Company','Brand service centre','Local technician','Someone else'].map(x=>`<option>${x}</option>`).join('')}</select>
+ <label class="lbl" for="lC">What it cost <small>(₹, optional)</small></label><input class="inp" id="lC" name="c" inputmode="numeric" placeholder="e.g. 649">
+ <div style="height:14px"></div><button class="btn" type="submit">Save</button></form>`);
+}
+
+/* ---------- AI (optional) with rule-based fallback ---------- */
+let SAMPLE=null,aiReady=false,aiOff=false,DL=null;
+const aiOn=()=>SAMPLE&&!aiOff;
+function setAI(){$('#aist').textContent=!aiReady?'AI: connecting…':aiOn()?'AI: on. It reads your descriptions and suggests what a fault is likely to be. Built-in rules take over if it is off.':'AI: off in this view. Built-in rules read your descriptions instead.'}
+(async()=>{try{if(window.claude&&typeof window.claude.use==='function'){SAMPLE=await window.claude.use('sample')}}catch(e){SAMPLE=null}aiReady=true;setAI()})();
+(async()=>{try{if(window.claude&&typeof window.claude.use==='function'){DL=await window.claude.use('downloads')}}catch(e){DL=null}})();
+/* outside Claude (e.g. GitHub Pages) the browser can save files itself */
+if(!(window.claude&&typeof window.claude.use==='function'))DL={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{type:/\.ics$/.test(filename)?'text/calendar':'text/csv'}));const x=document.createElement('a');x.href=u;x.download=filename;document.body.appendChild(x);x.click();x.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return {status:'saved'}}};
+setTimeout(()=>{if(!aiReady){aiReady=true;setAI()}},12000);
+async function askJSON(p){if(!aiOn())return null;try{return await SAMPLE.json(p,{modelTier:'quick'})}catch(e){const c=e&&e.code;if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed'].includes(c)){aiOff=true;setAI()}return null}}
+
+function ruleParse(text){
+ const out=[];const parts=text.split(/[\n;,]+|\s+and\s+|\s+&\s+|\.\s+/i).map(s=>s.trim()).filter(Boolean);
+ const MON=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+ for(const s of parts){const l=s.toLowerCase();let type=null;
+  if(/window/.test(l)&&/\bac\b|air ?con/.test(l))type='acw';else if(/\bac\b|air ?con|split|inverter ac/.test(l))type='ac';else if(/fridge|refrigerator/.test(l))type='fridge';else if(/washing|washer/.test(l))type='washer';else if(/\bro\b|purifier|aquaguard|pureit|livpure/.test(l))type='ro';else if(/geyser|water heater/.test(l))type='geyser';else if(/chimney|hood/.test(l))type='chimney';else if(/\bkent\b/.test(l))type='ro';
+  if(!type)continue;
+  const brand=BRANDS.find(b=>new RegExp('\\b'+b.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(' ','\\s?')+'\\b','i').test(s))||'';
+  let bought='';const y=l.match(/\b(20[0-3]\d)\b/);const ago=l.match(/(\d+|a|one|two|three|four|five)\s+years?\s+(old|ago|back)/);
+  if(y){const mi=MON.findIndex(m=>new RegExp('\\b'+m).test(l));bought=y[1]+'-'+(mi>=0?pad(mi+1):'06')}
+  else if(ago){const w={a:1,one:1,two:2,three:3,four:4,five:5}[ago[1]]||+ago[1];bought=(TODAY.getFullYear()-w)+'-'+pad(TODAY.getMonth()+1)}
+  out.push({type,brand,bought});}
+ return out;
+}
+async function parseDesc(text){
+ const p=`Turn this description of someone's home appliances into JSON. Text: "${text.replace(/"/g,"'").slice(0,800)}"
+Today is ${fD(TODAY)}. Allowed types: ac (split or inverter AC), acw (window AC), fridge, washer (washing machine), ro (water purifier), geyser (water heater), chimney (kitchen chimney).
+Reply with only JSON: {"items":[{"type":"one allowed type","brand":"brand name or empty","bought":"YYYY-MM, or YYYY if only a year, or empty","last":"YYYY-MM of the last service if stated, or empty"}]}
+Skip anything not in the allowed types. Never invent a date that isn't stated; "2 years old" means ${TODAY.getFullYear()-2}-${pad(TODAY.getMonth()+1)}.`;
+ const v=await askJSON(p);
+ if(v&&Array.isArray(v.items)){const ok=v.items.filter(i=>i&&TYPES[i.type]).map(i=>({type:i.type,brand:String(i.brand||'').slice(0,30),bought:/^\d{4}(-\d{2})?$/.test(i.bought||'')?(i.bought.length===4?i.bought+'-06':i.bought):'',last:/^\d{4}-\d{2}$/.test(i.last||'')?i.last:''}));if(ok.length)return {items:ok,ai:true}}
+ return {items:ruleParse(text),ai:false};
+}
+function ruleTriage(a,symK,text){
+ const sy=SYM[a.type]||[];let s=sy.find(x=>x.k===symK);
+ if(!s&&text){const t=text.toLowerCase();let best=0;for(const x of sy){const n=x.kw.filter(w=>t.includes(w)).length;if(n>best){best=n;s=x}}}
+ if(!s)s=sy[0];
+ const part=(s.lines.find(l=>l.part)||{}).part||'none';
+ return {k:s.k,sum:s.l,diy:s.diy.slice(0,3),lines:s.lines.map(l=>({...l})),part,safety:s.safety||'',ask:s.ask||[],ai:false};
+}
+async function triage(a,symK,text){
+ const base=ruleTriage(a,symK,text);if(!text||!aiOn())return base;
+ const sy=SYM[a.type]||[];const age=ymD(a.bought)?((TODAY-ymD(a.bought))/3.156e10).toFixed(1)+' years':'unknown';
+ const p=`A customer describes a fault with their ${tN(a)} (${a.brand||'brand unknown'}, about ${age} old): "${text.replace(/"/g,"'").slice(0,600)}".
+${symK?`They also picked: "${(sy.find(x=>x.k===symK)||{}).l}".`:''}
+Known fault types for this appliance: ${sy.map(x=>x.k+' = '+x.l).join('; ')}.
+Known repair lines: ${[...new Set(sy.flatMap(x=>x.lines.map(l=>l.n)))].join('; ')}.
+Reply with only JSON: {"fault":"one known fault type key","lines":["exact known repair line names that are likely, most likely first, max 3"],"part":"compressor, motor, tank, pcb or none: the main part likely at fault","checks":["up to 3 safe things the customer can check themselves first, short"],"ask":["up to 2 questions to ask the technician before work starts"],"safety":"a safety warning if there is any risk, else empty","summary":"what is probably going on, under 14 words"}
+Plain words. No prices, no brand advice, no booking advice.`;
+ const v=await askJSON(p);if(!v)return base;
+ const s=sy.find(x=>x.k===v.fault)||sy.find(x=>x.k===base.k);const all=sy.flatMap(x=>x.lines);
+ const lines=[];for(const n of (Array.isArray(v.lines)?v.lines:[])){const l=all.find(x=>x.n===n);if(l&&!lines.some(y=>y.n===l.n))lines.push({...l})}
+ return {k:s.k,sum:String(v.summary||s.l).slice(0,120),diy:(Array.isArray(v.checks)&&v.checks.length?v.checks:s.diy).slice(0,3).map(x=>String(x).slice(0,160)),lines:lines.length?lines.slice(0,3):s.lines.map(l=>({...l})),part:['compressor','motor','tank','pcb','none'].includes(v.part)?v.part:base.part,safety:String(v.safety||s.safety||'').slice(0,200),ask:(Array.isArray(v.ask)?v.ask:[]).slice(0,2).map(x=>String(x).slice(0,140)),ai:true};
+}
+
+/* ---------- sample home (made up) ---------- */
+function sample(){
+ const y=TODAY.getFullYear(),m=TODAY.getMonth()+1;const ym=(dy,dm)=>{const d=new Date(y+dy,m-1+dm,1);return `${d.getFullYear()}-${pad(d.getMonth()+1)}`};
+ const mk=(type,brand,bought,last,extra)=>Object.assign(newAp(type),{brand,bought,last},extra||{});
+ S.ap=[mk('ac','Daikin',ym(-1,-8),ym(0,-7)),mk('washer','LG',ym(-3,-4),''),mk('ro','Kent',ym(-4,-10),ym(0,-5)),mk('geyser','Havells',ym(-2,3),'')];
+ S.ap[1].jobs=[{d:`${ym(0,-14)}-12`,w:'Repair',who:'Local technician',c:1800}];
+ S.hj=[{id:uid(),k:'pest',every:3,last:ym(0,-3)}];
+ save();toast('Sample home added. Clear it any time in settings.');go('jobs');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-act],[data-tab]');if(!b)return;
+ if(b.dataset.tab){go(b.dataset.tab);return}
+ const act=b.dataset.act;const A=id=>S.ap.find(x=>x.id===id);
+ if(act==='close'){closeSheet();return}
+ if(act==='settings'){setSheet();return}
+ if(act==='goRep'){go('rep');return}
+ if(act==='sample'){sample();return}
+ if(act==='addType'){openSheet(apForm(newAp(b.dataset.t),true));return}
+ if(act==='add'){openSheet(apForm(newAp('ac'),true));return}
+ if(act==='edit'){const a=A(b.dataset.a);if(a)openSheet(apForm(a,false));return}
+ if(act==='log'){const a=A(b.dataset.a);if(a)logSheet(a,'Service');return}
+ if(act==='del'){S.ap=S.ap.filter(x=>x.id!==b.dataset.a);save();closeSheet();toast('Removed.');render();return}
+ if(act==='repFor'){UI.r={aid:b.dataset.a,sym:'',text:'',res:null,busy:false,prices:{}};closeSheet();go('rep');return}
+ if(act==='pickA'){UI.r={aid:b.dataset.a,sym:'',text:$('#rtext')?$('#rtext').value:'',res:null,busy:false,prices:{}};render();return}
+ if(act==='pickS'){UI.r.sym=UI.r.sym===b.dataset.s?'':b.dataset.s;UI.r.text=$('#rtext').value;UI.r.res=null;render();return}
+ if(act==='check'){
+  const a=A(UI.r.aid);if(!a)return;UI.r.text=$('#rtext').value.trim();
+  if(!UI.r.sym&&!UI.r.text){toast('Pick what\'s wrong, or describe it.');return}
+  UI.r.busy=true;UI.r.prices={};render();
+  const res=await triage(a,UI.r.sym,UI.r.text);UI.r.res=res;UI.r.busy=false;if(!UI.r.sym)UI.r.sym=res.k;track('checks');track('v',verdict(a,res).cls);render();
+  const r=$('#res');if(r)r.scrollIntoView({block:'start',behavior:'smooth'});return}
+ if(act==='saveCheck'){const a=A(UI.r.aid);if(!a||!UI.r.res)return;(a.jobs=a.jobs||[]).push({d:isoL(TODAY),w:'Checked before booking: '+UI.r.res.sum.toLowerCase(),who:'',c:0});save();toast('Saved to its history.');return}
+ if(act==='remind'){const j=jobs().find(x=>x.id===b.dataset.j);if(j){remSheet(j);track('ro')}return}
+ if(act==='toFeedback'){$('#feedback').scrollIntoView({behavior:'smooth',block:'start'});return}
+ if(act==='gcal'){track('rs');setTimeout(()=>{const n=$('#remNote');if(n)n.textContent='Google Calendar opens in a new tab. Press Save there to keep the reminder.'},50);return}
+ if(act==='copyRem'){try{await navigator.clipboard.writeText(UI.remText||'');$('#remNote').textContent='Copied. Paste it into your notes or calendar.'}catch(err){$('#remNote').textContent=UI.remText||''}return}
+ if(act==='ics'||act==='icsAll'){
+  if(!DL){toast('Saving files isn\'t available here. Use Google Calendar instead.');return}
+  let file=UI.ics;if(act==='icsAll'){const J=jobs();file={name:'home-plan-reminders.ics',data:ics(J.map(j=>{const at=remAt(j.due);return {t:`${j.title}: ${j.sub}`,d:`${j.why}. Due ${fM(j.due)}.`,at,end:new Date(at.getTime()+30*6e4),id:j.id}}))}}
+  try{await DL.save({filename:file.name,data:file.data});track('rs');toast('Saved. Open the file to add it to your calendar.')}catch(err){toast(err&&err.code==='declined'?'Not saved.':'Couldn\'t save the file here. Try Google Calendar.')}return}
+ if(act==='done'){const j=jobs().find(x=>x.id===b.dataset.j);if(!j)return;if(j.kind==='home'){const h=S.hj.find(x=>x.id===j.h.id);h.last=ymNow;save();toast(`Logged. Next one is in ${h.every} months.`);render()}else{logSheet(j.a,'Service')}return}
+ if(act==='addHJ'){S.hj.push({id:uid(),k:b.dataset.k,every:HJ[b.dataset.k].every,last:''});save();toast(`${HJ[b.dataset.k].n} added. Mark it done after the next one.`);render();return}
+ if(act==='wipe'){S=blank();save();fbAuto();closeSheet();UI.r={aid:'',sym:'',text:'',res:null,busy:false,prices:{}};toast('Deleted from this device.');go('jobs');return}
+ if(act==='parse'){
+  const t=$('#desc').value.trim();UI.parse=t;if(!t){$('#parseNote').textContent='Type at least one appliance, or pick a type below.';return}
+  b.disabled=true;b.textContent=aiOn()?'Reading…':'Adding…';
+  const {items,ai}=await parseDesc(t);
+  if(!items.length){b.disabled=false;b.textContent='Add these';$('#parseNote').textContent='We couldn\'t spot an appliance in that. Try "LG washing machine bought 2023", or pick a type below.';return}
+  for(const i of items){const a=newAp(i.type);a.brand=i.brand;a.bought=i.bought;a.last=i.last||'';S.ap.push(a)}
+  save();UI.parse='';toast(`Added ${items.length} appliance${items.length>1?'s':''}${ai?' (read by AI)':''}. Check the dates look right.`);go('ap');return}
+});
+document.addEventListener('input',e=>{
+ const p=e.target.dataset&&e.target.dataset.price;if(p!=null){UI.r.prices[p]=e.target.value;total();return}
+ if(e.target.id==='fT'){const f=e.target.form;const t=TYPES[e.target.value];f.unit.value=t.unit;f.part.value=t.part;f.py.value=t.py;f.every.value=t.every;$('#fHint').innerHTML=esc(t.hint)+' Sources: '+t.src.map(sl).join(', ')+'.';const pl=f.querySelector('label[for=fPY]');pl.innerHTML=esc(t.part||'Key part')+' <small>(years)</small>'}
+});
+document.addEventListener('submit',e=>{
+ const f=e.target;if(!f.dataset||!f.dataset.form)return;e.preventDefault();const fd=Object.fromEntries(new FormData(f).entries());
+ if(f.dataset.form==='ap'){
+  let a=S.ap.find(x=>x.id===f.dataset.id);const isNew=!a;if(!a)a={id:f.dataset.id,jobs:[]};
+  Object.assign(a,{type:fd.type,brand:fd.brand.trim().slice(0,30),model:fd.model.trim().slice(0,40),bought:fd.bought||'',unit:Math.max(0,+fd.unit||0),part:fd.part,py:Math.max(0,+fd.py||0),ext:fd.ext||'',every:Math.max(0,Math.round(+fd.every||0)),last:fd.last||''});
+  if(isNew)S.ap.push(a);save();closeSheet();toast(isNew?'Added. Its next job and warranty are worked out.':'Saved.');if(UI.tab==='rep')UI.r.aid=a.id;render();return}
+ if(f.dataset.form==='set'){S.rem.before=+fd.before;S.rem.time=fd.time||'09:00';save();closeSheet();toast(`Reminders now come ${leadTxt()}, at ${tStr(S.rem.time)}.`);render();return}
+ if(f.dataset.form==='log'){const a=S.ap.find(x=>x.id===f.dataset.id);if(!a)return;const c=parseFloat(String(fd.c||'').replace(/[^\d.]/g,''))||0;(a.jobs=a.jobs||[]).push({d:fd.d,w:fd.w,who:fd.who,c});
+  if(['Service','Filter change','Installation'].includes(fd.w)&&fd.d)a.last=fd.d.slice(0,7);save();closeSheet();toast(a.last===fd.d.slice(0,7)&&+a.every?`Logged. Next ${TYPES[a.type].svc.toLowerCase().replace(/\bac\b/,'AC')} is due ${fM(addM(ymD(a.last),+a.every))}.`:'Logged.');render();return}
+});
+$('#scrim').addEventListener('click',e=>{if(e.target.id==='scrim')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#scrim').hidden)closeSheet()});
+
+
+/* ---------- tester feedback ---------- */
+const FL={};document.querySelectorAll('#fbForm [data-g]').forEach(g=>{const n=g.dataset.g;FL[n]={};g.dataset.o.split('|').forEach(o=>{const [v,l]=o.includes(':')?o.split(':'):[o,o];FL[n][v]=l});g.setAttribute('role','radiogroup');g.innerHTML=g.dataset.o.split('|').map(o=>{const [v,l]=o.includes(':')?o.split(':'):[o,o];return `<label><input type="radio" name="${n}" value="${esc(v)}"><span>${esc(l)}</span></label>`}).join('')});
+const T1=FL.t1,T2=FL.t2,T3=FL.t3,QA=FL.qa,QR=FL.qr,TA=FL.t2a;
+const IN_CLAUDE=!!(window.claude&&typeof window.claude.use==='function');const TO_SHEET=!IN_CLAUDE&&/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(String(typeof FEEDBACK_URL==='string'?FEEDBACK_URL:'').trim());
+let FBID='';try{FBID=localStorage.getItem('homeplan.fbid')||''}catch(e){}
+if(!/^r-[a-z0-9]{16}$/.test(FBID)){const a=new Uint8Array(16);crypto.getRandomValues(a);FBID='r-'+Array.from(a,x=>'abcdefghijklmnopqrstuvwxyz0123456789'[x%36]).join('');try{localStorage.setItem('homeplan.fbid',FBID)}catch(e){}}
+function fbAuto(){const e=$('#fbAuto');if(!e)return;e.textContent=`Sent with your answers: ${S.ap.length} appliance${S.ap.length===1?'':'s'} added, ${S.t.checks} repair check${S.t.checks===1?'':'s'}, ${S.t.ro} reminder${S.t.ro===1?'':'s'} opened, ${S.t.rs} saved to a calendar.${TO_SHEET?' Your answers go to a Google Sheet that only the person running this test can open.':''}`}
+fbAuto();
+let DB=null,USR=null,UID=null,OWNER=false,CANW=null,RS=[];
+(async()=>{try{if(window.claude&&typeof window.claude.use==='function'){USR=await window.claude.use('user');DB=await window.claude.use('db');if(USR){try{UID=await USR.id()}catch(e){UID=null}try{OWNER=!!(await USR.isOwner())}catch(e){}try{CANW=await USR.can('data.write')}catch(e){CANW=null}}}}catch(e){DB=null}if(OWNER&&DB)startResults()})();
+function fbRecord(){
+ const f=$('#fbForm');const g=n=>{const x=f.querySelector(`input[name="${n}"]:checked`);return x?x.value:''};const t=n=>f.elements[n]?String(f.elements[n].value).trim().slice(0,600):'';
+ return {v:1,at:new Date().toISOString(),name:t('name').slice(0,40),dev:innerWidth<700?'phone':'computer',
+  t1:{r:g('t1'),e:+g('t1e')||0,n:t('t1n')},t2:{r:g('t2'),e:+g('t2e')||0,act:g('t2a'),n:t('t2n')},t3:{r:g('t3'),e:+g('t3e')||0,n:t('t3n')},
+  q:{all:g('qa'),allWhy:t('qaw'),rem:g('qr'),remWhy:t('qrw'),next:t('qn'),other:t('qo')},
+  auto:{ap:S.ap.length,checks:S.t.checks,v:S.t.v.slice(-5),ro:S.t.ro,rs:S.t.rs}};
+}
+function fbRow(r){const d=new Date(r.at),L=(m,k)=>(m&&m[k])||'';
+ return [FBID,`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`,r.name,r.dev,
+ L(T1,r.t1.r),r.t1.e||'',r.t1.n,L(T2,r.t2.r),L(TA,r.t2.act),r.t2.e||'',r.t2.n,L(T3,r.t3.r),r.t3.e||'',r.t3.n,
+ L(QA,r.q.all),r.q.allWhy,L(QR,r.q.rem),r.q.remWhy,r.q.next,r.q.other,r.auto.ap,r.auto.checks,r.auto.ro,r.auto.rs]}
+async function toSheet(r){
+ const url=String(FEEDBACK_URL).trim(),body=JSON.stringify({v:1,row:fbRow(r)});
+ const go=(o)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);return fetch(url,Object.assign({method:'POST',body,headers:{'Content-Type':'text/plain;charset=utf-8'},signal:c.signal},o)).finally(()=>clearTimeout(t))};
+ try{const res=await go({});const j=await res.json();return j&&j.ok?'saved':'refused'}
+ catch(e){try{await go({mode:'no-cors'});return 'sent'}catch(e2){return 'failed'}}
+}
+function fbText(r){
+ const q=x=>x?` "${x}"`:'';
+ return [`Home plan prototype feedback${r.name?' from '+r.name:''}`,
+ `1 Add an appliance: ${T1[r.t1.r]||'-'} · ease ${r.t1.e||'-'}/7${q(r.t1.n)}`,
+ `2 Repair check: ${T2[r.t2.r]||'-'} · next step: ${TA[r.t2.act]||'-'} · ease ${r.t2.e||'-'}/7${q(r.t2.n)}`,
+ `3 Reminder: ${T3[r.t3.r]||'-'} · ease ${r.t3.e||'-'}/7${q(r.t3.n)}`,
+ `Add all appliances: ${QA[r.q.all]||'-'}${q(r.q.allWhy)}`,`When a reminder goes off: ${QR[r.q.rem]||'-'}${q(r.q.remWhy)}`,
+ `Next time something breaks: ${r.q.next||'-'}`,r.q.other?`Other: ${r.q.other}`:'',
+ `Counts: ${r.auto.ap} appliances, ${r.auto.checks} checks, ${r.auto.ro} reminders opened, ${r.auto.rs} saved`,
+ 'HP1:'+JSON.stringify(r)].filter(Boolean).join('\n');
+}
+$('#fbForm').addEventListener('submit',async e=>{
+ e.preventDefault();const out=$('#fbOut');const r=fbRecord();
+ if(!r.t1.r||!r.t2.r||!r.t3.r){out.className='fout';out.textContent='Please answer the first question in parts 1, 2 and 3.';return}
+ const btn=e.target.querySelector('[type=submit]');btn.disabled=true;out.className='fout';out.textContent='Sending…';
+ if(DB&&UID&&CANW!==false){try{await DB.collection('feedback').doc(OWNER?'own-'+uid():UID).set(r);out.className='fout ok';out.textContent='Thank you. Your feedback is saved.';btn.disabled=false;return}catch(err){}}
+ let lead='Thank you. This link can\'t save feedback by itself, so please send it to the person who shared the prototype with you:';
+ if(TO_SHEET){const st=await toSheet(r);
+  if(st==='saved'){out.className='fout ok';out.textContent='Thank you. Your feedback is saved. If you change an answer, press Update my feedback.';btn.textContent='Update my feedback';btn.disabled=false;return}
+  if(st==='sent'){out.className='fout ok';out.textContent='Thank you. Your feedback was sent. If you change an answer, press Update my feedback.';btn.textContent='Update my feedback';btn.disabled=false;return}
+  lead='Your feedback couldn\'t be saved just now. Please send it to the person who shared the prototype with you instead:'}
+ const txt=fbText(r);UI.fbText=txt;btn.disabled=false;
+ out.innerHTML=`<p>${esc(lead)}</p><div class="fbrow"><a class="fbtn" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Send on WhatsApp</a><button class="fbtn o" type="button" data-act="fbCopy">Copy my feedback</button></div><p class="fs" id="fbCopied"></p>`;
+});
+async function fbCopy(){try{await navigator.clipboard.writeText(UI.fbText||'');$('#fbCopied').textContent='Copied. Paste it into a message to the person who shared this.'}catch(e){$('#fbCopied').textContent=UI.fbText||''}}
+
+/* ---------- owner-only results ---------- */
+function startResults(){
+ $('#results').hidden=false;let tm=setTimeout(()=>{$('#rsNote').textContent='Saved feedback can\'t be reached yet. It will appear here when it loads.'},10000);
+ DB.collection('feedback').onSnapshot(snap=>{if(!snap.metadata.fromCache)clearTimeout(tm);RS=snap.docs.map(d=>Object.assign({id:d.id},d.data()));rsRender()},()=>{clearTimeout(tm);$('#rsNote').textContent='Saved feedback couldn\'t be loaded on this visit.'});
+}
+const ok=r=>r&&typeof r==='object'&&r.t1&&r.t2&&r.t3&&r.q;
+function rsRender(){
+ const R=RS.filter(ok).sort((a,b)=>String(b.at).localeCompare(String(a.at)));const n=R.length;
+ $('#rsNote').textContent=n?`${n} tester${n>1?'s':''} so far. Each target is a share of testers, set before the test.`:'No feedback yet. It appears here as testers send it, or when you paste one in below.';
+ if(!n){$('#rsSum').innerHTML='';$('#rsList').innerHTML='';return}
+ const c=f=>R.filter(f).length;const med=k=>{const v=R.map(r=>+r[k].e).filter(x=>x>0).sort((a,b)=>a-b);return v.length?v[Math.floor((v.length-1)/2)]:'-'};
+ const rows=[['Added an appliance easily',c(r=>r.t1.r==='yes'),Math.ceil(n*.8),'Median ease '+med('t1')],['Got a clear repair answer',c(r=>r.t2.r==='yes'),Math.ceil(n*.8),'Median ease '+med('t2')],['Saved a reminder to a calendar',c(r=>r.t3.r==='yes'),Math.ceil(n*.6),'Median ease '+med('t3')],['Would add all their appliances',c(r=>r.q.all==='yes'),Math.ceil(n*.6),c(r=>r.q.all==='some')+' said some'],['Would call the brand or book UC after the check',c(r=>r.t2.act==='brand'||r.t2.act==='uc'),Math.ceil(n*.4),c(r=>r.t2.act==='usual')+' would call their usual technician'],['Would book UC when a reminder goes off',c(r=>r.q.rem==='uc'),Math.ceil(n*.4),c(r=>r.q.rem==='usual')+' would call their usual person']];
+ $('#rsSum').innerHTML=`<table class="rt"><thead><tr><th>Measure</th><th class="n">Result</th><th class="n">Target</th><th>Met?</th></tr></thead><tbody>${rows.map(([m,v,t,x])=>`<tr><td>${esc(m)}<br><span class="fs" style="color:var(--mut)">${esc(x)}</span></td><td class="n">${v} of ${n}</td><td class="n">${t}</td><td class="met ${v>=t?'y':'no'}">${v>=t?'Yes':'Not yet'}</td></tr>`).join('')}</tbody></table>`;
+ const L=(m,k)=>m[k]||'-';const q=x=>x?` · "${esc(x)}"`:'';
+ $('#rsList').innerHTML=R.map(r=>`<div class="resp"><button class="fbtn o del" type="button" data-act="rsDel" data-id="${esc(r.id)}" style="min-height:34px;padding:0 10px;font-size:13px">Delete</button><b>${esc(r.name||'Tester')}</b><p>${esc(String(r.at||'').slice(0,10))} · ${esc(r.dev||'')} · ${r.src==='message'?'added from a message':'sent in the app'}</p>
+  <p>1 Add: ${esc(L(T1,r.t1.r))}, ease ${esc(r.t1.e||'-')}${q(r.t1.n)}</p><p>2 Repair: ${esc(L(T2,r.t2.r))}, next step: ${esc(L(TA,r.t2.act))}, ease ${esc(r.t2.e||'-')}${q(r.t2.n)}</p><p>3 Reminder: ${esc(L(T3,r.t3.r))}, ease ${esc(r.t3.e||'-')}${q(r.t3.n)}</p>
+  <p>Add all: ${esc(L(QA,r.q.all))}${q(r.q.allWhy)} · Reminder goes off: ${esc(L(QR,r.q.rem))}${q(r.q.remWhy)}</p>${r.q.next?`<p>Next time it breaks: "${esc(r.q.next)}"</p>`:''}${r.q.other?`<p>Other: "${esc(r.q.other)}"</p>`:''}
+  ${r.auto?`<p>Counts: ${esc(r.auto.ap)} appliances, ${esc(r.auto.checks)} checks, ${esc(r.auto.ro)} reminders opened, ${esc(r.auto.rs)} saved</p>`:''}</div>`).join('');
+}
+async function rsAdd(){
+ const out=$('#rsOut');const m=/HP1:(\{[\s\S]*\})\s*$/m.exec($('#rsPaste').value.trim());
+ if(!m){out.className='fout';out.textContent='No HP1 line found. Paste the whole message as the tester sent it.';return}
+ let r;try{r=JSON.parse(m[1])}catch(e){out.className='fout';out.textContent='That HP1 line looks cut off. Ask the tester to send it again.';return}
+ if(!ok(r)){out.className='fout';out.textContent='That message isn\'t from this feedback form.';return}
+ r.src='message';try{await DB.collection('feedback').doc('msg-'+uid()).set(r);out.className='fout ok';out.textContent='Added.';$('#rsPaste').value=''}catch(e){out.className='fout';out.textContent='Couldn\'t save it just now. Try again in a minute.'}
+}
+let delArm='';
+async function rsDel(id,b){if(delArm!==id){delArm=id;b.textContent='Confirm delete';return}delArm='';try{await DB.collection('feedback').doc(id).delete()}catch(e){b.textContent='Couldn\'t delete'}}
+async function rsCsv(){
+ const out=$('#rsOut');const R=RS.filter(ok);if(!R.length){out.className='fout';out.textContent='No feedback to download yet.';return}
+ if(!DL){out.className='fout';out.textContent='Downloads aren\'t available in this view.';return}
+ const H=['name','sent','device','source','add_appliance','add_ease','add_note','repair_answer','repair_would','repair_ease','repair_note','reminder','reminder_ease','reminder_note','add_all','add_all_why','reminder_goes_off','reminder_why','next_time_breaks','other','appliances','checks','reminders_opened','reminders_saved'];
+ const c=v=>{const x=String(v==null?'':v);return /[",\n]/.test(x)?'"'+x.replace(/"/g,'""')+'"':x};
+ const rows=R.map(r=>[r.name,r.at,r.dev,r.src||'app',T1[r.t1.r]||'',r.t1.e,r.t1.n,T2[r.t2.r]||'',TA[r.t2.act]||'',r.t2.e,r.t2.n,T3[r.t3.r]||'',r.t3.e,r.t3.n,QA[r.q.all]||'',r.q.allWhy,QR[r.q.rem]||'',r.q.remWhy,r.q.next,r.q.other,r.auto&&r.auto.ap,r.auto&&r.auto.checks,r.auto&&r.auto.ro,r.auto&&r.auto.rs].map(c).join(','));
+ try{await DL.save({filename:'home-plan-feedback.csv',data:[H.join(','),...rows].join('\r\n')});out.className='fout ok';out.textContent='Downloaded.'}catch(e){out.className='fout';out.textContent=e&&e.code==='declined'?'Not saved.':'Couldn\'t save the file here.'}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;if(a==='fbCopy')fbCopy();else if(a==='rsAdd')rsAdd();else if(a==='rsCsv')rsCsv();else if(a==='rsDel')rsDel(b.dataset.id,b)});
+$('#srcs').innerHTML=Object.values(SRC).map(s=>`<li><a href="${s.u}" target="_blank" rel="noopener">${esc(s.t)}</a></li>`).join('');
+render();
+})();
+</script>
+</body>
+</html>
